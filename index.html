@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Режим питания</title>
+<meta name="description" content="План питания и тренировок: дома и в командировке. Чек-лист дня, трекер белка, калькулятор спортпита.">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#EBEFE9; --panel:#F7F9F5; --ink:#16201D; --muted:#58665F; --line:#C9D3CB;
+  --protein:#2447D8; --protein-soft:#D9E0FA; --on-protein:#FFFFFF;
+  --kcal:#B97A10; --kcal-soft:#F1E1BE; --over:#BE3E2A;
+  --display:'Unbounded','Golos Text',system-ui,sans-serif;
+  --body:'Golos Text',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --ground:#101514; --panel:#171E1C; --ink:#E6ECE8; --muted:#9AA7A1; --line:#2A3532;
+    --protein:#7F99FF; --protein-soft:#1E2958; --on-protein:#0B1020;
+    --kcal:#E3A94A; --kcal-soft:#3A2D13; --over:#F07A62;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 16px/1.5 var(--body);
+  padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+.muted{color:var(--muted)}
+h1{font:700 19px/1.2 var(--display);letter-spacing:-.01em;margin:0}
+h2{font:600 18px/1.3 var(--body);margin:0 0 4px}
+p{margin:0 0 8px}
+[hidden]{display:none!important}
+
+header.top{position:sticky;top:0;z-index:5;background:var(--ground);border-bottom:1px solid var(--line);padding:12px 0}
+header.top p{margin:2px 0 10px;font-size:14px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.seg button{min-height:42px;border:0;border-radius:9px;background:transparent;color:var(--ink);font:500 15px var(--body);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+
+.pbar{height:6px;background:var(--protein-soft);border-radius:4px;overflow:hidden;margin:8px 0 4px}
+.pbar b{display:block;height:100%;width:0;background:var(--protein);transition:width .2s}
+
+.timeline{list-style:none;margin:8px 0 0;padding:0}
+.timeline li{border-bottom:1px solid var(--line)}
+.timeline li:last-child{border-bottom:0}
+.item{display:grid;grid-template-columns:50px 1fr 28px;gap:10px;align-items:start;padding:12px 0;cursor:pointer}
+.time{font:600 14px/1.6 var(--body);font-variant-numeric:tabular-nums;color:var(--muted)}
+.what strong{display:block;font-weight:600}
+.what span{display:block;color:var(--muted);font-size:14px;line-height:1.4}
+.done .what strong{text-decoration:line-through;color:var(--muted)}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:26px;height:26px;margin:0;border:2px solid var(--muted);border-radius:8px;background:transparent;cursor:pointer}
+input[type=checkbox]:checked{background:var(--protein) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/18px no-repeat;border-color:var(--protein)}
+@media (prefers-color-scheme: dark){
+  input[type=checkbox]:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B1020' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+}
+
+.big{font:700 clamp(46px,15vw,68px)/1 var(--display);color:var(--protein);letter-spacing:-.02em}
+.big small{font:500 16px var(--body);color:var(--muted);letter-spacing:0;margin-left:6px}
+.segs{display:grid;grid-template-columns:repeat(30,1fr);gap:2px;height:40px;margin-top:14px}
+.segs i{background:var(--protein-soft);border-radius:2px;transition:background .18s}
+.segs i.on{background:var(--protein)}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+.kline{display:flex;justify-content:space-between;margin:16px 0 6px;font-size:15px}
+.kbar{height:10px;background:var(--kcal-soft);border-radius:6px;overflow:hidden}
+.kbar b{display:block;height:100%;width:0;background:var(--kcal);transition:width .2s,background .2s}
+.kbar.over b{background:var(--over)}
+.over-text{color:var(--over)}
+
+.dbl{display:flex;align-items:center;gap:10px;margin:0 0 10px;cursor:pointer}
+.foods{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.foods button{min-height:58px;text-align:left;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:inherit;font:500 15px/1.3 var(--body);cursor:pointer}
+.foods button:active{background:var(--protein-soft)}
+.foods small{display:block;margin-top:2px;color:var(--muted);font:400 13px var(--body)}
+
+.custom{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.custom input[name=n]{grid-column:1/-1}
+.btn{min-height:46px;border:0;border-radius:12px;background:var(--protein);color:var(--on-protein);font:600 15px var(--body);cursor:pointer;grid-column:1/-1}
+.link{border:0;background:none;color:var(--muted);font:500 14px var(--body);text-decoration:underline;cursor:pointer;padding:8px 0;min-height:40px}
+
+input[type=number],input[type=date],input[type=text]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--ground);color:inherit;font:inherit}
+
+.log{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.log li:last-child{border-bottom:0}
+.log .nums{color:var(--muted);font-size:13px}
+.log button{grid-row:1/3;grid-column:2;align-self:center;border:0;background:none;color:var(--muted);font:500 14px var(--body);text-decoration:underline;min-height:40px;cursor:pointer}
+
+.field{display:grid;grid-template-columns:1fr 160px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.field span small{display:block;color:var(--muted);font-size:13px}
+.out{display:grid;gap:12px;margin-top:6px}
+.out div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.out b{font:700 20px var(--display);font-variant-numeric:tabular-nums}
+.out small{display:block;color:var(--muted);font-size:13px}
+.buy{background:var(--protein-soft);border-radius:12px;padding:12px 14px;margin-top:6px}
+
+details{border-bottom:1px solid var(--line);padding:12px 0}
+details:last-of-type{border-bottom:0}
+summary{font-weight:600;cursor:pointer;min-height:28px}
+details ul,details ol{margin:8px 0 0;padding-left:20px}
+details li{margin-bottom:4px}
+.tl{list-style:none;padding-left:0!important}
+.tl li{display:grid;grid-template-columns:52px 1fr;gap:8px}
+.tl time{color:var(--muted);font-variant-numeric:tabular-nums;font-weight:600;font-size:14px}
+
+footer{font-size:13px;color:var(--muted);padding:8px 0 24px}
+
+nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.bar .wrap{display:grid;grid-template-columns:repeat(4,1fr);padding:0}
+nav.bar button{position:relative;min-height:58px;border:0;background:none;color:var(--muted);font:500 14px var(--body);cursor:pointer}
+nav.bar button[aria-current="page"]{color:var(--ink);font-weight:600}
+nav.bar button[aria-current="page"]::before{content:"";position:absolute;top:0;left:26%;right:26%;height:3px;background:var(--protein);border-radius:0 0 3px 3px}
+
+:focus-visible{outline:3px solid var(--protein);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <h1>Режим питания</h1>
+    <p id="today" class="muted"></p>
+    <div class="seg" role="group" aria-label="Где ты сейчас">
+      <button type="button" data-mode="home" aria-pressed="true">Дома</button>
+      <button type="button" data-mode="trip" aria-pressed="false">Командировка</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- День -->
+  <section data-view="day">
+    <div class="panel" id="tripBox" hidden>
+      <h2 id="tripDay">День поездки</h2>
+      <p id="tripNote" class="muted"></p>
+      <label class="field">
+        <span>Дата выезда</span>
+        <input type="date" id="tripStart">
+      </label>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <h2>План на сегодня</h2>
+        <strong id="dayCount"></strong>
+      </div>
+      <div class="pbar" aria-hidden="true"><b id="dayBar"></b></div>
+      <ol class="timeline" id="timeline"></ol>
+    </div>
+  </section>
+
+  <!-- Белок -->
+  <section data-view="protein" hidden>
+    <div class="panel">
+      <div class="big"><span id="pNum">0</span><small>из 150 г белка</small></div>
+      <div class="segs" id="segs" role="img" aria-label="Шкала белка"></div>
+      <div class="ticks" aria-hidden="true"><span>0</span><span>50</span><span>100</span><span>150 г</span></div>
+      <p id="pLeft" style="margin-top:10px;font-weight:600"></p>
+
+      <div class="kline"><span>Калории</span><span id="kText"></span></div>
+      <div class="kbar" id="kBar"><b></b></div>
+    </div>
+
+    <div class="panel">
+      <h2>Что съел</h2>
+      <label class="dbl"><input type="checkbox" id="dbl"><span>Двойная порция</span></label>
+      <div class="foods" id="foods"></div>
+
+      <form class="custom" id="customForm">
+        <input type="text" name="n" placeholder="Своё блюдо (название)" autocomplete="off">
+        <input type="number" name="p" placeholder="Белок, г" inputmode="decimal" min="0" step="any">
+        <input type="number" name="k" placeholder="Калории" inputmode="decimal" min="0" step="any">
+        <button class="btn" type="submit">Добавить</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <h2>Записи за сегодня</h2>
+        <button type="button" class="link" id="clearLog">Очистить день</button>
+      </div>
+      <ul class="log" id="log"></ul>
+    </div>
+  </section>
+
+  <!-- Спортпит -->
+  <section data-view="gear" hidden>
+    <div class="panel">
+      <h2>Сколько взять с собой</h2>
+      <p class="muted">Меняй цифры, расчёт обновляется сразу.</p>
+      <div id="calcForm"></div>
+      <div class="out" id="calcOut"></div>
+    </div>
+  </section>
+
+  <!-- Правила -->
+  <section data-view="rules" hidden>
+    <div class="panel">
+      <details open>
+        <summary>Дома</summary>
+        <ul>
+          <li>Белка не меньше 150 г в день, до 1500 ккал.</li>
+          <li>Без сахара и хлеба.</li>
+          <li>Простые блюда в одной сковороде или кастрюле на газу.</li>
+          <li>Каждое блюдо готовлю прямо перед едой, либо все три блюда дня сразу. Заготовок на другие дни нет.</li>
+          <li>К каждому блюду записаны специи и их количество, специи входят в список покупок.</li>
+          <li>Добавки: Opti-Men 3 таблетки и креатин 3–5 г каждый день.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Столовая в командировке</summary>
+        <p style="margin-top:8px"><strong>Берём</strong></p>
+        <ul>
+          <li>Мясное в двойной порции на каждый приём, гарнир мимо.</li>
+          <li>Лучше всего куриное филе, дальше яйца, рыба, кефир.</li>
+          <li>Салат и суп на бульоне, если не жирные.</li>
+        </ul>
+        <p style="margin-top:12px"><strong>Пропускаем</strong></p>
+        <ul>
+          <li>Хлеб.</li>
+          <li>Молочные супы и каши: они с сахаром.</li>
+          <li>Чай с сахаром, компот, сок, лимонный напиток. Вместо них вода.</li>
+          <li>Красный соус, макароны, картошка.</li>
+          <li>Колбаски двойной порцией: слишком жирные.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Вечер в командировке</summary>
+        <ol class="tl">
+          <li><time>17:30</time><span>Шейк перед залом.</span></li>
+          <li><time>18:30</time><span>Конец работы.</span></li>
+          <li><time>18:50</time><span>Я в зале (дорога 20 минут).</span></li>
+          <li><time>19:55</time><span>Выхожу из зала.</span></li>
+          <li><time>20:15</time><span>В столовой. Закрытие в 20:30.</span></li>
+        </ol>
+        <p style="margin-top:8px">Если день затянулся, сокращаю зал, а ужин не пропускаю.</p>
+      </details>
+
+      <details>
+        <summary>Дни дороги</summary>
+        <ul>
+          <li><strong>Первый день.</strong> Лёгкий завтрак дома до выезда в 6:00, шейк в автобусе, приезд около 13:00, обед и ужин в столовой.</li>
+          <li><strong>Последний день.</strong> Завтрак и обед в столовой (обед до 13:30), отъезд в 14:20, шейк в автобусе. Дома около 21:00 быстрый ужин, чтобы не лечь голодным.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Сон</summary>
+        <ul>
+          <li>Отбой в 23:00, подъём около 7:00, каждый день в одно и то же время.</li>
+          <li>Ужин минимум за 2 часа до сна.</li>
+          <li>Кофеин до 14:00, днём без долгого сна.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <footer>Белок и калории приблизительные, это оценки по типичному составу блюд. Сверяйся с этикеткой и весом порции.</footer>
+</main>
+
+<nav class="bar" aria-label="Разделы">
+  <div class="wrap">
+    <button type="button" data-go="day" aria-current="page">День</button>
+    <button type="button" data-go="protein">Белок</button>
+    <button type="button" data-go="gear">Спортпит</button>
+    <button type="button" data-go="rules">Правила</button>
+  </div>
+</nav>
+
+<noscript><p class="wrap">Для работы страницы нужен JavaScript.</p></noscript>
+
+<script>
+(function(){
+  'use strict';
+
+  var $  = function(s, r){ return (r || document).querySelector(s); };
+  var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function(s){ return String(s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+
+  /* Хранилище: если localStorage недоступен, страница работает без сохранения */
+  var store = {
+    get: function(k, d){ try { var v = localStorage.getItem('plan.' + k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+    set: function(k, v){ try { localStorage.setItem('plan.' + k, JSON.stringify(v)); } catch(e){} }
+  };
+
+  function todayKey(){
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  var state = {
+    mode: store.get('mode', 'home'),
+    view: store.get('view', 'day'),
+    tripStart: store.get('tripStart', ''),
+    day: store.get('day', null),
+    calc: store.get('calc', null)
+  };
+  var CALC_DEFAULT = { days: 13, shakes: 3, travel: 2, serv: 30, have: 1000, cre: 4, tabs: 3 };
+  state.calc = Object.assign({}, CALC_DEFAULT, state.calc || {});
+
+  function ensureDay(){
+    if (!state.day || state.day.date !== todayKey()) {
+      state.day = { date: todayKey(), checks: {}, log: [] };
+      store.set('day', state.day);
+    }
+  }
+  ensureDay();
+  function saveDay(){ store.set('day', state.day); }
+
+  /* ---------- План дня ---------- */
+  var PLAN = {
+    home: [
+      { id:'h-wake',  t:'07:00', h:'Подъём', d:'В одно и то же время каждый день.' },
+      { id:'h-cardio',t:'07:15', h:'Утреннее кардио', d:'' },
+      { id:'h-sup',   t:'08:00', h:'Добавки', d:'Opti-Men 3 таблетки, креатин 3–5 г.' },
+      { id:'h-b',     t:'08:15', h:'Завтрак', d:'Готовлю прямо перед едой, без хлеба и сахара.' },
+      { id:'h-s1',    t:'11:00', h:'Перекус', d:'' },
+      { id:'h-l',     t:'13:00', h:'Обед', d:'' },
+      { id:'h-s2',    t:'17:30', h:'Перекус', d:'' },
+      { id:'h-d',     t:'20:00', h:'Ужин', d:'За 2–3 часа до сна.' },
+      { id:'h-bed',   t:'23:00', h:'Отбой', d:'' }
+    ],
+    trip: [
+      { id:'t-wake',  t:'07:00', h:'Подъём', d:'Быстрая ходьба вместо кардио.' },
+      { id:'t-sup',   t:'07:30', h:'Добавки', d:'Opti-Men 3 таблетки, креатин 3–5 г.' },
+      { id:'t-b',     t:'08:00', h:'Завтрак в столовой', d:'Двойное мясное, салат. Каша и хлеб мимо.' },
+      { id:'t-sh1',   t:'11:00', h:'Шейк 1', d:'30 г порошка.' },
+      { id:'t-l',     t:'13:00', h:'Обед в столовой', d:'Суп, двойное мясное, салат. Столовая до 14:30.' },
+      { id:'t-sh2',   t:'17:30', h:'Шейк 2', d:'Перед залом, чтобы не идти голодным.' },
+      { id:'t-end',   t:'18:30', h:'Конец работы', d:'Дорога до зала 20 минут.' },
+      { id:'t-gym',   t:'18:50', h:'Зал', d:'Силовая и кардио через день.' },
+      { id:'t-leave', t:'19:55', h:'Выход из зала', d:'В столовой к 20:15.' },
+      { id:'t-d',     t:'20:15', h:'Ужин в столовой', d:'Двойное мясное, салат. Закрытие в 20:30.' },
+      { id:'t-sh3',   t:'21:00', h:'Шейк 3', d:'Если до 150 г не хватило.' },
+      { id:'t-bed',   t:'23:00', h:'Отбой', d:'' }
+    ],
+    trip1: [
+      { id:'a-b',    t:'05:00', h:'Лёгкий завтрак дома', d:'Добавки: Opti-Men 3 таблетки, креатин.' },
+      { id:'a-go',   t:'06:00', h:'Выезд на автобусе', d:'Шейк в пути, вода в бутылке.' },
+      { id:'a-l',    t:'13:00', h:'Приезд, обед в столовой', d:'Двойное мясное, салат.' },
+      { id:'a-d',    t:'20:00', h:'Ужин в столовой', d:'Зал по самочувствию, нагрузку не гоню.' },
+      { id:'a-bed',  t:'23:00', h:'Отбой', d:'' }
+    ],
+    trip13: [
+      { id:'z-b',    t:'08:00', h:'Завтрак в столовой', d:'Двойное мясное, салат.' },
+      { id:'z-l',    t:'13:00', h:'Обед в столовой', d:'Успеть до 13:30.' },
+      { id:'z-go',   t:'14:20', h:'Отъезд на автобусе', d:'Шейк в пути.' },
+      { id:'z-home', t:'21:00', h:'Дома, быстрый ужин', d:'Яйца, творог или шейк, лишь бы не ложиться голодным.' },
+      { id:'z-bed',  t:'23:00', h:'Отбой', d:'' }
+    ]
+  };
+
+  function tripIdx(){
+    if (!state.tripStart) return null;
+    var p = state.tripStart.split('-').map(Number);
+    if (p.length !== 3 || p.some(isNaN)) return null;
+    var start = new Date(p[0], p[1] - 1, p[2]);
+    var now = new Date(); now.setHours(0, 0, 0, 0);
+    return Math.round((now - start) / 86400000) + 1;
+  }
+
+  function planFor(){
+    if (state.mode === 'home') return { list: PLAN.home, head: null };
+    var i = tripIdx();
+    if (i === 1)  return { list: PLAN.trip1,  head: { t: 'День 1 из 13', n: 'Дорога: выезд в 6:00, на месте около 13:00.' } };
+    if (i === 13) return { list: PLAN.trip13, head: { t: 'День 13 из 13', n: 'Дорога домой: отъезд в 14:20, дома около 21:00.' } };
+    var gym = (i && i >= 2 && i <= 12) ? (i % 2 === 0 ? 'strength' : 'cardio') : null;
+    var list = PLAN.trip.map(function(x){
+      if (x.id !== 't-gym') return x;
+      if (gym === 'strength') return Object.assign({}, x, { h: 'Зал: силовая', d: 'Около 45 минут, затем 10 минут кардио.' });
+      if (gym === 'cardio')   return Object.assign({}, x, { h: 'Зал: кардио', d: '35–40 минут, умеренный темп.' });
+      return x;
+    });
+    var head;
+    if (i === null)  head = { t: 'Дата выезда не указана', n: 'Укажи её, и я покажу номер дня и тип тренировки.' };
+    else if (i < 1)  head = { t: 'До выезда ' + (1 - i) + ' дн.', n: 'Пока действует схема для дома.' };
+    else if (i > 13) head = { t: 'Поездка закончилась', n: 'Переключись на режим «Дома».' };
+    else             head = { t: 'День ' + i + ' из 13', n: gym === 'strength' ? 'Вечером силовая.' : 'Вечером кардио.' };
+    return { list: list, head: head };
+  }
+
+  function renderDay(){
+    var p = planFor();
+    var box = $('#tripBox');
+    box.hidden = state.mode !== 'trip';
+    if (p.head) {
+      $('#tripDay').textContent = p.head.t;
+      $('#tripNote').textContent = p.head.n;
+    }
+    $('#tripStart').value = state.tripStart || '';
+
+    $('#timeline').innerHTML = p.list.map(function(x){
+      var on = !!state.day.checks[x.id];
+      return '<li class="' + (on ? 'done' : '') + '"><label class="item">' +
+        '<span class="time">' + x.t + '</span>' +
+        '<span class="what"><strong>' + esc(x.h) + '</strong>' + (x.d ? '<span>' + esc(x.d) + '</span>' : '') + '</span>' +
+        '<input type="checkbox" data-id="' + x.id + '"' + (on ? ' checked' : '') + ' aria-label="Выполнено: ' + esc(x.h) + '">' +
+        '</label></li>';
+    }).join('');
+
+    var done = p.list.filter(function(x){ return state.day.checks[x.id]; }).length;
+    $('#dayCount').textContent = done + ' из ' + p.list.length;
+    $('#dayBar').style.width = (done / p.list.length * 100) + '%';
+  }
+
+  /* ---------- Белок ---------- */
+  var FOODS = [
+    { n: 'Шейк, 30 г порошка',        p: 22, k: 120 },
+    { n: 'Куриное филе, 75 г',        p: 19, k: 170 },
+    { n: 'Рыба жареная, 75 г',        p: 14, k: 160 },
+    { n: 'Яйцо',                      p: 6,  k: 75  },
+    { n: 'Омлет, 53 г',               p: 6,  k: 90  },
+    { n: 'Кефир, 200 мл',             p: 6,  k: 90  },
+    { n: 'Котлета или тефтели, 75 г', p: 10, k: 190 },
+    { n: 'Колбаски, 125 г',           p: 14, k: 380 }
+  ];
+  var P_GOAL = 150, K_LIMIT = 1500;
+
+  function buildProtein(){
+    var s = '';
+    for (var i = 0; i < 30; i++) s += '<i></i>';
+    $('#segs').innerHTML = s;
+    $('#foods').innerHTML = FOODS.map(function(f, i){
+      return '<button type="button" data-food="' + i + '">' + esc(f.n) +
+        '<small>' + f.p + ' г белка, ' + f.k + ' ккал</small></button>';
+    }).join('');
+  }
+
+  function totals(){
+    return state.day.log.reduce(function(a, e){ return { p: a.p + e.p, k: a.k + e.k }; }, { p: 0, k: 0 });
+  }
+
+  function renderProtein(){
+    var t = totals();
+    $$('#segs i').forEach(function(el, i){ el.classList.toggle('on', t.p >= (i + 0.5) * 5); });
+    $('#pNum').textContent = Math.round(t.p);
+    $('#pLeft').textContent = t.p >= P_GOAL
+      ? (t.p > P_GOAL ? 'Норма выполнена, сверх на ' + Math.round(t.p - P_GOAL) + ' г' : 'Норма выполнена')
+      : 'Осталось ' + Math.round(P_GOAL - t.p) + ' г';
+
+    var over = t.k > K_LIMIT;
+    $('#kBar').classList.toggle('over', over);
+    $('#kBar b').style.width = Math.min(t.k / K_LIMIT, 1) * 100 + '%';
+    var kt = $('#kText');
+    kt.className = over ? 'over-text' : '';
+    kt.textContent = over
+      ? Math.round(t.k) + ' ккал, выше лимита на ' + Math.round(t.k - K_LIMIT)
+      : Math.round(t.k) + ' из ' + K_LIMIT + ' ккал';
+
+    var log = $('#log');
+    if (!state.day.log.length) {
+      log.innerHTML = '<li><span class="muted">Пока пусто. Нажми на блюдо, которое съел.</span></li>';
+    } else {
+      log.innerHTML = state.day.log.map(function(e, i){
+        return '<li><span>' + esc(e.n) + (e.m > 1 ? ' ×' + e.m : '') + '</span>' +
+          '<button type="button" data-del="' + i + '">Убрать</button>' +
+          '<span class="nums">' + Math.round(e.p) + ' г белка, ' + Math.round(e.k) + ' ккал</span></li>';
+      }).join('');
+    }
+  }
+
+  function addEntry(n, p, k){
+    ensureDay();
+    var m = $('#dbl').checked ? 2 : 1;
+    state.day.log.push({ n: n, p: p * m, k: k * m, m: m });
+    saveDay(); renderProtein();
+  }
+
+  /* ---------- Спортпит ---------- */
+  var FIELDS = [
+    ['days',   'Дней в поездке', ''],
+    ['shakes', 'Шейков в обычный день', ''],
+    ['travel', 'Шейков в день дороги', 'первый и последний день'],
+    ['serv',   'Порция протеина, г', ''],
+    ['have',   'Протеина уже есть, г', 'банка 1000 г'],
+    ['cre',    'Креатин, г в день', '3–5 г'],
+    ['tabs',   'Opti-Men, таблеток в день', '']
+  ];
+
+  function buildCalc(){
+    $('#calcForm').innerHTML = FIELDS.map(function(f){
+      return '<label class="field"><span>' + f[1] + (f[2] ? '<small>' + f[2] + '</small>' : '') + '</span>' +
+        '<input type="number" inputmode="decimal" min="0" step="any" data-k="' + f[0] + '" value="' + state.calc[f[0]] + '"></label>';
+    }).join('');
+  }
+
+  function fmt(n){ return Math.round(n).toLocaleString('ru-RU'); }
+
+  function renderCalc(){
+    var c = state.calc;
+    var travelDays = Math.min(c.days, 2);
+    var fullDays = Math.max(c.days - 2, 0);
+    var servings = fullDays * c.shakes + travelDays * c.travel;
+    var grams = servings * c.serv;
+    var short = Math.max(0, grams - c.have);
+    var sizes = [250, 500, 1000];
+    var buy = 0;
+    if (short > 0) {
+      buy = sizes.filter(function(s){ return s >= short; })[0] || Math.ceil(short / 1000) * 1000;
+    }
+    var spare = buy ? buy - short : c.have - grams;
+
+    $('#calcOut').innerHTML =
+      '<div><span>Протеин<small>' + fmt(servings) + ' порций</small></span><b>' + fmt(grams) + ' г</b></div>' +
+      '<div><span>Креатин<small>на всю поездку</small></span><b>' + fmt(c.days * c.cre) + ' г</b></div>' +
+      '<div><span>Opti-Men<small>на всю поездку</small></span><b>' + fmt(c.days * c.tabs) + ' таб.</b></div>' +
+      '<div class="buy" style="display:block;border:0">' +
+        (short > 0
+          ? '<strong>Не хватает ' + fmt(short) + ' г протеина.</strong><br>Удобнее докупить банку на ' + fmt(buy) + ' г, останется запас ' + fmt(spare) + ' г.'
+          : '<strong>Протеина хватает.</strong><br>Запас ' + fmt(spare) + ' г.') +
+      '</div>';
+  }
+
+  /* ---------- Навигация и события ---------- */
+  function show(view){
+    state.view = view; store.set('view', view);
+    $$('[data-view]').forEach(function(s){ s.hidden = s.dataset.view !== view; });
+    $$('nav.bar button').forEach(function(b){
+      if (b.dataset.go === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function setMode(m){
+    state.mode = m; store.set('mode', m);
+    $$('.seg button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
+    renderDay();
+  }
+
+  function init(){
+    $('#today').textContent = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+    buildProtein(); buildCalc();
+
+    $$('.seg button').forEach(function(b){ b.addEventListener('click', function(){ setMode(b.dataset.mode); }); });
+    $$('nav.bar button').forEach(function(b){ b.addEventListener('click', function(){ show(b.dataset.go); }); });
+
+    $('#timeline').addEventListener('change', function(e){
+      var id = e.target.dataset && e.target.dataset.id;
+      if (!id) return;
+      ensureDay();
+      if (e.target.checked) state.day.checks[id] = true; else delete state.day.checks[id];
+      saveDay(); renderDay();
+    });
+
+    $('#tripStart').addEventListener('change', function(e){
+      state.tripStart = e.target.value; store.set('tripStart', state.tripStart); renderDay();
+    });
+
+    $('#foods').addEventListener('click', function(e){
+      var b = e.target.closest('button[data-food]');
+      if (!b) return;
+      var f = FOODS[Number(b.dataset.food)];
+      addEntry(f.n, f.p, f.k);
+    });
+
+    $('#customForm').addEventListener('submit', function(e){
+      e.preventDefault();
+      var f = e.target;
+      var p = parseFloat(f.p.value) || 0, k = parseFloat(f.k.value) || 0;
+      if (!p && !k) return;
+      addEntry(f.n.value.trim() || 'Своё блюдо', p, k);
+      f.reset();
+    });
+
+    $('#log').addEventListener('click', function(e){
+      var b = e.target.closest('button[data-del]');
+      if (!b) return;
+      state.day.log.splice(Number(b.dataset.del), 1);
+      saveDay(); renderProtein();
+    });
+
+    $('#clearLog').addEventListener('click', function(){
+      if (!state.day.log.length) return;
+      if (confirm('Очистить записи за сегодня?')) { state.day.log = []; saveDay(); renderProtein(); }
+    });
+
+    $('#calcForm').addEventListener('input', function(e){
+      var k = e.target.dataset && e.target.dataset.k;
+      if (!k) return;
+      var v = parseFloat(e.target.value);
+      state.calc[k] = isNaN(v) || v < 0 ? 0 : v;
+      store.set('calc', state.calc);
+      renderCalc();
+    });
+
+    document.addEventListener('visibilitychange', function(){
+      if (document.visibilityState === 'visible') { ensureDay(); renderDay(); renderProtein(); }
+    });
+
+    setMode(state.mode);
+    renderProtein(); renderCalc();
+    show(['day', 'protein', 'gear', 'rules'].indexOf(state.view) >= 0 ? state.view : 'day');
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

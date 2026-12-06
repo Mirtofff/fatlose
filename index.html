@@ -112,10 +112,37 @@ details li{margin-bottom:4px}
 footer{font-size:13px;color:var(--muted);padding:8px 0 24px}
 
 nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav.bar .wrap{display:grid;grid-template-columns:repeat(4,1fr);padding:0}
-nav.bar button{position:relative;min-height:58px;border:0;background:none;color:var(--muted);font:500 14px var(--body);cursor:pointer}
+nav.bar .wrap{display:grid;grid-template-columns:repeat(5,1fr);padding:0}
+nav.bar button{position:relative;min-height:58px;border:0;background:none;color:var(--muted);font:500 13px var(--body);cursor:pointer;padding:0}
 nav.bar button[aria-current="page"]{color:var(--ink);font-weight:600}
 nav.bar button[aria-current="page"]::before{content:"";position:absolute;top:0;left:26%;right:26%;height:3px;background:var(--protein);border-radius:0 0 3px 3px}
+
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0 0}
+.days button{min-height:54px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:600 14px var(--body);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0}
+.days button small{font:400 11px var(--body);color:var(--muted)}
+.days button[aria-pressed="true"]{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+.days button[aria-pressed="true"] small{color:var(--ground);opacity:.8}
+.days button[aria-current="date"] span{text-decoration:underline;text-underline-offset:3px}
+.days button.warn small{color:var(--over);font-weight:600}
+.meal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:10px 0}
+.mhead{display:grid;grid-template-columns:50px 1fr;gap:10px}
+.mlab{display:block;color:var(--muted);font-size:13px}
+.mname{display:block;font-weight:600}
+.mnum{display:block;color:var(--muted);font-size:14px}
+.meal details{border:0;padding:8px 0 0}
+.meal summary{color:var(--muted);font-weight:500;font-size:15px}
+.meal h4{font:600 14px var(--body);margin:12px 0 4px}
+.meal ul,.meal ol{margin:0;padding-left:20px}
+.meal li{margin-bottom:3px}
+.mact{display:grid;gap:8px;margin-top:12px}
+.swap span{display:block;color:var(--muted);font-size:13px;margin-bottom:4px}
+select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--ground);color:inherit;font:inherit}
+.eat{min-height:44px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:500 15px var(--body);cursor:pointer}
+.shop h3{font:600 15px var(--body);margin:14px 0 2px}
+.srow{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.srow .n small{display:block;color:var(--muted);font-size:13px;line-height:1.35}
+.srow .q{color:var(--muted);font-variant-numeric:tabular-nums;text-align:right;max-width:150px}
+.srow.done .n{text-decoration:line-through;color:var(--muted)}
 
 :focus-visible{outline:3px solid var(--protein);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -191,6 +218,29 @@ nav.bar button[aria-current="page"]::before{content:"";position:absolute;top:0;l
     </div>
   </section>
 
+  <!-- Меню -->
+  <section data-view="menu" hidden>
+    <div class="seg" id="menuSeg" role="group" aria-label="Раздел меню" style="margin-top:14px">
+      <button type="button" data-sub="day" aria-pressed="true">Блюда</button>
+      <button type="button" data-sub="shop" aria-pressed="false">Покупки</button>
+    </div>
+    <div class="days" id="days" role="group" aria-label="День недели"></div>
+
+    <div id="menuDay">
+      <div class="panel" id="daySum"></div>
+      <div id="meals"></div>
+      <div class="panel">
+        <div class="row">
+          <button type="button" class="link" id="shuffle">Перемешать неделю</button>
+          <button type="button" class="link" id="resetWeek">Вернуть исходную</button>
+        </div>
+        <p class="muted" style="margin:0;font-size:14px">Раз в неделю я собираю новое меню или переставляю блюда. То же самое можно сделать здесь: заменить блюдо в любом приёме или перемешать всю неделю.</p>
+      </div>
+    </div>
+
+    <div id="menuShop" hidden></div>
+  </section>
+
   <!-- Спортпит -->
   <section data-view="gear" hidden>
     <div class="panel">
@@ -213,6 +263,17 @@ nav.bar button[aria-current="page"]::before{content:"";position:absolute;top:0;l
           <li>Каждое блюдо готовлю прямо перед едой, либо все три блюда дня сразу. Заготовок на другие дни нет.</li>
           <li>К каждому блюду записаны специи и их количество, специи входят в список покупок.</li>
           <li>Добавки: Opti-Men 3 таблетки и креатин 3–5 г каждый день.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Как готовить дома</summary>
+        <ul>
+          <li><strong>Вариант 1.</strong> Каждый приём пищи отдельно: всё готовится перед едой, одно блюдо это одна готовка. Активного времени 5–10 минут, остальное блюдо делает само (духовка, крышка). Яйца для перекуса ставь вариться утром, пока готовится завтрак.</li>
+          <li><strong>Вариант 2.</strong> Всё на день за один раз: утром готовишь обед и ужин сразу (духовка и плита работают одновременно), днём и вечером только разогреваешь. Рыбу и запечённую курицу лучше разогревать в духовке или на сковороде, а не в микроволновке.</li>
+          <li>Все веса указаны сырыми.</li>
+          <li>Если овощей на рынке не хватает, лучше недобрать кабачок, чем капусту: капуста сытнее.</li>
+          <li>Если хочется есть: кефир 1% 250 мл (~100 ккал, 8 г белка), огурцы, перец, квашеная капуста. Овощи почти не добавляют калорий.</li>
         </ul>
       </details>
 
@@ -273,6 +334,7 @@ nav.bar button[aria-current="page"]::before{content:"";position:absolute;top:0;l
   <div class="wrap">
     <button type="button" data-go="day" aria-current="page">День</button>
     <button type="button" data-go="protein">Белок</button>
+    <button type="button" data-go="menu">Меню</button>
     <button type="button" data-go="gear">Спортпит</button>
     <button type="button" data-go="rules">Правила</button>
   </div>
@@ -326,11 +388,11 @@ nav.bar button[aria-current="page"]::before{content:"";position:absolute;top:0;l
       { id:'h-cardio',t:'07:15', h:'Утреннее кардио', d:'' },
       { id:'h-shop',  t:'07:45', h:'Магазины', d:'После кардио, до завтрака.' },
       { id:'h-sup',   t:'09:00', h:'Добавки', d:'Opti-Men 3 таблетки, креатин 3–5 г вместе с завтраком.' },
-      { id:'h-b',     t:'09:00', h:'Завтрак', d:'Готовлю прямо перед едой, без хлеба и сахара.' },
-      { id:'h-s1',    t:'11:30', h:'Перекус', d:'' },
-      { id:'h-l',     t:'13:00', h:'Обед', d:'' },
-      { id:'h-s2',    t:'17:30', h:'Перекус', d:'' },
-      { id:'h-d',     t:'20:00', h:'Ужин', d:'За 2–3 часа до сна.' },
+      { id:'h-b',     t:'09:00', h:'Завтрак', slot:'b', d:'Готовлю прямо перед едой, без хлеба и сахара.' },
+      { id:'h-s1',    t:'11:30', h:'Перекус', slot:'s1', d:'' },
+      { id:'h-l',     t:'13:00', h:'Обед', slot:'l', d:'' },
+      { id:'h-s2',    t:'17:30', h:'Перекус', slot:'s2', d:'' },
+      { id:'h-d',     t:'20:00', h:'Ужин', slot:'d', d:'За 2–3 часа до сна.' },
       { id:'h-bed',   t:'23:00', h:'Отбой', d:'' }
     ],
     trip: [
@@ -406,7 +468,7 @@ nav.bar button[aria-current="page"]::before{content:"";position:absolute;top:0;l
       var on = !!state.day.checks[x.id];
       return '<li class="' + (on ? 'done' : '') + '"><label class="item">' +
         '<span class="time">' + x.t + '</span>' +
-        '<span class="what"><strong>' + esc(x.h) + '</strong>' + (x.d ? '<span>' + esc(x.d) + '</span>' : '') + '</span>' +
+        '<span class="what"><strong>' + esc(x.h) + '</strong>' + (descOf(x) ? '<span>' + esc(descOf(x)) + '</span>' : '') + '</span>' +
         '<input type="checkbox" data-id="' + x.id + '"' + (on ? ' checked' : '') + ' aria-label="Выполнено: ' + esc(x.h) + '">' +
         '</label></li>';
     }).join('');
@@ -524,6 +586,410 @@ nav.bar button[aria-current="page"]::before{content:"";position:absolute;top:0;l
       '</div>';
   }
 
+  /* ---------- Меню ---------- */
+  var MENU_VERSION = '2026-12-07';
+  var WEEK_LABEL = 'Неделя с 7 декабря';
+  var DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+  var DAYS_LONG = ['понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу', 'воскресенье'];
+  var DAYS_NAME = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+  var SLOTS = [
+    { key: 'b',  pool: 'b', t: '09:00', label: 'Завтрак' },
+    { key: 's1', pool: 's', t: '11:30', label: 'Перекус 1' },
+    { key: 'l',  pool: 'l', t: '13:00', label: 'Обед' },
+    { key: 's2', pool: 's', t: '17:30', label: 'Перекус 2' },
+    { key: 'd',  pool: 'd', t: '20:00', label: 'Ужин' }
+  ];
+  var CATS = ['Мясо и рыба', 'Молочное и яйца', 'Овощи и зелень'];
+
+  /* u: единица в рецепте; w: сколько граммов в одной штуке (для списка покупок); stock: берётся в запас раз в неделю */
+  var ING = {
+    breast:   { n: 'Куриная грудка', u: 'г', c: 0 },
+    turkey:   { n: 'Филе индейки', u: 'г', c: 0 },
+    mince:    { n: 'Фарш куриный или индюшиный', u: 'г', c: 0 },
+    thigh:    { n: 'Куриные бёдра без кожи и костей', u: 'г', c: 0 },
+    fish:     { n: 'Хек или минтай (филе)', u: 'г', c: 0 },
+    egg:      { n: 'Яйца', u: 'шт', c: 1 },
+    cottage:  { n: 'Творог 5%', u: 'г', c: 1 },
+    kefir:    { n: 'Кефир 1%', u: 'мл', c: 1 },
+    zucchini: { n: 'Кабачок', u: 'г', c: 2 },
+    cauli:    { n: 'Цветная капуста', u: 'г', c: 2 },
+    cabbage:  { n: 'Белокочанная капуста', u: 'г', c: 2 },
+    pepper:   { n: 'Болгарский перец', u: 'г', c: 2, w: 100 },
+    tomato:   { n: 'Помидор', u: 'г', c: 2, w: 100 },
+    cucumber: { n: 'Огурец', u: 'шт', c: 2 },
+    onion:    { n: 'Лук', u: 'г', c: 2, w: 100 },
+    carrot:   { n: 'Морковь', u: 'г', c: 2, w: 100 },
+    lemon:    { n: 'Лимон', u: 'шт', c: 2 },
+    greens:   { n: 'Зелень (укроп, петрушка)', u: 'ст.л.', c: 2 },
+    garlic:   { n: 'Чеснок', u: 'зуб.', stock: true },
+    oil:      { n: 'Масло растительное', u: 'ч.л.', stock: true },
+    paste:    { n: 'Томатная паста', u: 'ст.л.', stock: true },
+    tcan:     { n: 'Томаты в собственном соку', u: 'г', stock: true },
+    beans:    { n: 'Фасоль консервированная', u: 'г', stock: true },
+    kraut:    { n: 'Квашеная капуста', u: 'г', stock: true }
+  };
+
+  var SPICES = [
+    ['paprika',   'Паприка сладкая молотая', '30–40 г'],
+    ['pepper',    'Чёрный перец молотый',    '20–25 г'],
+    ['cumin',     'Зира (кумин) молотая',    '10–15 г'],
+    ['khmeli',    'Хмели-сунели',            '10–15 г'],
+    ['turmeric',  'Куркума',                 '5–10 г'],
+    ['coriander', 'Кориандр молотый',        '5–10 г'],
+    ['oregano',   'Орегано сушёный',         '5–10 г'],
+    ['hot',       'Острый перец молотый',    '5–10 г'],
+    ['bay',       'Лавровый лист',           '1 пакетик'],
+    ['salt',      'Соль',                    'есть дома']
+  ];
+
+  var DISHES = {
+    omelet: { slot: 'b', name: 'Омлет с курицей', short: 'омлет', p: 37, k: 290, min: 12,
+      ing: [['breast', 100], ['egg', 2], ['tomato', 100], ['garlic', 1], ['greens', 1]],
+      sp: [['paprika', 0.5], ['pepper', 0.25], ['salt', 0.125]],
+      sptxt: 'паприка ½ ч.л. (к курице, за минуту до яиц); чёрный перец ¼ ч.л.; чеснок 1 зубчик (выдави к курице); соль щепотка (в яйца); зелень 1 ст.л. сверху.',
+      steps: ['100 г сырой грудки нарежь кубиками 1 см и обжарь на горячей антипригарной сковороде (без масла или с 3 г) 5–6 минут до золотистого цвета.',
+              'Добавь 100 г помидора кубиками и приправы, жарь ещё 1 минуту.',
+              'Взбей 2 яйца, залей, накрой крышкой, слабый огонь, 4–5 минут.'] },
+    bowl: { slot: 'b', name: 'Творожная миска', short: 'миска', p: 41, k: 330, min: 5,
+      ing: [['cottage', 200], ['egg', 1], ['cucumber', 1], ['garlic', 1], ['greens', 2]],
+      sp: [['pepper', 0.125], ['salt', 0.125]],
+      sptxt: 'соль щепотка; чёрный перец щепотка; чеснок 1 небольшой зубчик (выдави); зелень (укроп или петрушка) 2 ст.л.',
+      steps: ['Яйца вари утром, 10 минут в кипящей воде, вместе с яйцами на перекус.',
+              '200 г творога, 1 варёное яйцо, 1 огурец и зелень нарежь и перемешай с приправами.'] },
+    shak: { slot: 'b', name: 'Шакшука с фаршем', short: 'шакшука', p: 39, k: 350, min: 25,
+      ing: [['mince', 100], ['onion', 60], ['pepper', 100], ['tcan', 200], ['egg', 2], ['garlic', 2], ['greens', 2]],
+      sp: [['cumin', 0.5], ['paprika', 1], ['hot', 0.125], ['pepper', 0.25], ['salt', 0.125]],
+      sptxt: 'зира ½ ч.л.; паприка 1 ч.л.; острый перец ⅛ ч.л. (щепотка); чёрный перец ¼ ч.л.; чеснок 2 зубчика (вместе с приправами); соль щепотка; зелень горсть сверху.',
+      steps: ['100 г фарша обжарь на сухой антипригарной сковороде 4–5 минут, разминая и подливая по 1–2 ст.л. воды.',
+              'Добавь 60 г лука и 100 г перца мелкими кубиками, жарь 4 минуты.',
+              'Всыпь приправы и помешай 30 секунд, добавь 200 г томатов в собственном соку (разомни вилкой), туши 8 минут.',
+              'Сделай две лунки, вбей 2 яйца, накрой крышкой на 4–5 минут.'],
+      note: 'Томаты: 200 г из банки. Остаток банки переложи в чистую банку и убери в холодильник, он пригодится в другом блюде.' },
+
+    chicken: { slot: 'l', name: 'Курица с овощами', short: 'курица', p: 52, k: 420, min: 45,
+      ing: [['breast', 200], ['zucchini', 250], ['cabbage', 200], ['pepper', 100], ['oil', 1], ['garlic', 3]],
+      sp: [['paprika', 1], ['khmeli', 1], ['pepper', 0.5], ['salt', 0.25]],
+      sptxt: 'паприка 1 ч.л.; хмели-сунели 1 ч.л.; чёрный перец ½ ч.л.; чеснок 3 зубчика (раздави ножом, целиком); соль ¼ ч.л. (досоли на тарелке по вкусу).',
+      steps: ['200 г грудки, 250 г кабачка, 200 г белокочанной капусты и 100 г перца нарежь кусками.',
+              'Смешай с 1 ч.л. масла и приправами, выложи в большой керамический противень, накрой фольгой.',
+              '200 °C: 30 минут под фольгой, потом ещё 10 минут без неё.'] },
+    soup: { slot: 'l', name: 'Суп-пюре из индейки', short: 'суп', p: 55, k: 415, min: 35,
+      ing: [['turkey', 200], ['cauli', 250], ['zucchini', 200], ['onion', 80], ['carrot', 80], ['greens', 1]],
+      sp: [['bay', 1], ['pepper', 0.25], ['cumin', 0.5], ['turmeric', 0.25], ['salt', 0.5]],
+      sptxt: 'лавровый лист 1 шт.; чёрный перец ¼ ч.л.; зира ½ ч.л.; куркума ¼ ч.л.; соль ½ ч.л. (в начале, в конце попробуй); в тарелку: лимонный сок 1 ч.л. по желанию и зелень 1 ст.л.',
+      steps: ['200 г филе индейки куском, 250 г цветной капусты, 200 г кабачка, 80 г лука и 80 г моркови нарежь крупно, положи в кастрюлю, залей водой (~1 л), добавь приправы, вари 25–30 минут.',
+              'Мясо достань, лавровый лист выбрось, кастрюлю сними с огня и пробей овощи с бульоном погружным миксером 1–2 минуты.',
+              'Мясо нарежь и верни в суп.'] },
+    chili: { slot: 'l', name: 'Чили', short: 'чили', p: 55, k: 420, min: 40,
+      ing: [['mince', 200], ['onion', 60], ['pepper', 100], ['tcan', 200], ['beans', 100], ['garlic', 3]],
+      sp: [['cumin', 1], ['paprika', 1], ['coriander', 0.5], ['oregano', 0.5], ['hot', 0.25], ['pepper', 0.5], ['salt', 0.25]],
+      sptxt: 'зира 1 ч.л.; паприка 1 ч.л.; кориандр ½ ч.л.; орегано ½ ч.л.; острый перец ¼ ч.л. (начни с ⅛ и попробуй); чёрный перец ½ ч.л.; чеснок 3 зубчика (за 5 минут до конца); соль ¼ ч.л. (фасоль уже солёная).',
+      steps: ['200 г фарша и 60 г лука обжарь 5 минут в сухой кастрюле с толстым дном, разминая и подливая по 1–2 ст.л. воды.',
+              'Добавь 100 г перца кубиками, всыпь приправы и помешай 30 секунд.',
+              'Добавь 200 г томатов в соку (разомни вилкой) и 100 г фасоли без жидкости.',
+              'Туши под крышкой на слабом огне 30 минут.'],
+      note: 'Открой банку томатов: 200 г в чили, оставшиеся 200 г переложи в чистую банку и убери в холодильник.' },
+
+    fish: { slot: 'd', name: 'Рыба с овощами', short: 'рыба', p: 50, k: 350, min: 35,
+      ing: [['cauli', 300], ['onion', 60], ['oil', 0.5], ['fish', 250], ['lemon', 0.5], ['greens', 1]],
+      sp: [['paprika', 0.5], ['coriander', 0.25], ['pepper', 0.25], ['salt', 0.25]],
+      sptxt: 'паприка ½ ч.л. (на овощи); кориандр ¼ ч.л. (на рыбу); чёрный перец ¼ ч.л.; соль ¼ ч.л. (поровну на овощи и рыбу); укроп 1 ст.л. в конце.',
+      steps: ['300 г цветной капусты соцветиями и 60 г лука полукольцами выложи в малый противень, смешай с ½ ч.л. масла и паприкой.',
+              'Сверху 250 г рыбы, соль, перец, кориандр, сок ½ лимона.',
+              'Накрой фольгой, 190 °C, 30 минут.'] },
+    mince: { slot: 'd', name: 'Фарш с капустой', short: 'фарш', p: 40, k: 355, min: 35,
+      ing: [['mince', 150], ['onion', 60], ['oil', 1], ['cabbage', 350], ['paste', 1], ['garlic', 2]],
+      sp: [['paprika', 1], ['cumin', 0.5], ['pepper', 0.5], ['bay', 1], ['hot', 0.125], ['salt', 0.25]],
+      sptxt: 'паприка 1 ч.л.; зира ½ ч.л.; чёрный перец ½ ч.л.; лавровый лист 1 шт.; острый перец ⅛ ч.л. (щепотка); чеснок 2 зубчика; соль ¼ ч.л.',
+      steps: ['150 г фарша и 60 г лука обжарь 5 минут с 1 ч.л. масла.',
+              'Добавь 350 г тонко нашинкованной капусты, 1 ст.л. томатной пасты и 100 мл воды.',
+              'Туши под крышкой 25 минут, помешивая каждые 10 минут.',
+              'Чеснок добавь за 5 минут до конца, лавровый лист в конце выбрось.'] },
+    mince2: { slot: 'd', name: 'Фарш с капустой и томатами', short: 'фарш', p: 40, k: 355, min: 35,
+      ing: [['mince', 150], ['onion', 60], ['oil', 1], ['cabbage', 350], ['tcan', 200], ['garlic', 2]],
+      sp: [['paprika', 1], ['cumin', 0.5], ['pepper', 0.5], ['bay', 1], ['hot', 0.125], ['salt', 0.25]],
+      sptxt: 'паприка 1 ч.л.; зира ½ ч.л.; чёрный перец ½ ч.л.; лавровый лист 1 шт.; острый перец ⅛ ч.л. (щепотка); чеснок 2 зубчика; соль ¼ ч.л.',
+      steps: ['150 г фарша и 60 г лука обжарь 5 минут с 1 ч.л. масла.',
+              'Добавь 350 г тонко нашинкованной капусты и 200 г томатов из банки (вместо пасты и воды), разомни их вилкой.',
+              'Туши под крышкой 25 минут, помешивая каждые 10 минут.',
+              'Чеснок добавь за 5 минут до конца, лавровый лист в конце выбрось.'],
+      note: 'Вариант с остатком томатов из банки: томатная паста и вода не нужны.' },
+    thigh: { slot: 'd', name: 'Куриные бёдра с овощами', short: 'бёдра', p: 42, k: 400, min: 45,
+      ing: [['thigh', 200], ['onion', 100], ['carrot', 80], ['zucchini', 150], ['oil', 1], ['garlic', 3]],
+      sp: [['paprika', 1], ['turmeric', 0.5], ['oregano', 0.5], ['pepper', 0.5], ['salt', 0.25]],
+      sptxt: 'паприка 1 ч.л.; куркума ½ ч.л.; орегано ½ ч.л.; чёрный перец ½ ч.л.; чеснок 3 зубчика; соль ¼ ч.л.',
+      steps: ['200 г бёдер без кожи и костей, 100 г лука, 80 г моркови и 150 г кабачка нарежь, смешай с 1 ч.л. масла и приправами.',
+              'Большой керамический противень, 200 °C, 40 минут (первые 25 минут под фольгой).'] },
+
+    sn1: { slot: 's', name: 'Творог с огурцом и зеленью', short: 'перекус', p: 25, k: 180, min: 3,
+      ing: [['cottage', 150], ['cucumber', 1], ['greens', 1]],
+      sp: [['pepper', 0.125], ['salt', 0.125]],
+      sptxt: 'соль щепотка; чёрный перец щепотка; по желанию чеснок ½ зубчика.',
+      steps: ['150 г творога, 1 огурец ломтиками (или перец), зелень.'] },
+    sn2: { slot: 's', name: 'Варёные яйца с квашеной капустой', short: 'перекус', p: 11, k: 110, min: 10,
+      ing: [['egg', 2], ['kraut', 125]],
+      sp: [['pepper', 0.125], ['salt', 0.125]],
+      sptxt: 'соль щепотка и чёрный перец щепотка на яйца.',
+      steps: ['2 варёных яйца (у одного убери желток) и 100–150 г квашеной капусты.'],
+      note: 'Яйца свари утром, пока готовишь завтрак: 10 минут в кипящей воде.' },
+    kef: { slot: 's', name: 'Кефир 1%, 250 мл', short: 'кефир', p: 8, k: 100, min: 0,
+      ing: [['kefir', 250]], sp: [], sptxt: '',
+      steps: ['Если хочется есть: кефир 1%, огурцы, перец, квашеная капуста.'] }
+  };
+
+  var DEFAULT_WEEK = [
+    { b: 'omelet', s1: 'sn1', l: 'chicken', s2: 'sn2', d: 'fish' },
+    { b: 'bowl',   s1: 'sn1', l: 'soup',    s2: 'sn2', d: 'mince' },
+    { b: 'omelet', s1: 'sn1', l: 'chili',   s2: 'sn2', d: 'fish' },
+    { b: 'shak',   s1: 'sn1', l: 'chicken', s2: 'sn2', d: 'thigh' },
+    { b: 'bowl',   s1: 'sn1', l: 'soup',    s2: 'sn2', d: 'fish' },
+    { b: 'omelet', s1: 'sn1', l: 'chicken', s2: 'sn2', d: 'mince' },
+    { b: 'shak',   s1: 'sn1', l: 'soup',    s2: 'sn2', d: 'mince2' }
+  ];
+
+  function cloneWeek(w){ return JSON.parse(JSON.stringify(w)); }
+  function validWeek(w){
+    if (!Array.isArray(w) || w.length !== 7) return false;
+    return w.every(function(day){
+      return day && SLOTS.every(function(s){ var d = DISHES[day[s.key]]; return d && d.slot === s.pool; });
+    });
+  }
+  if (store.get('menuv', '') !== MENU_VERSION) {
+    store.set('menuv', MENU_VERSION); store.set('week', null); store.set('shop', {});
+  }
+  var savedWeek = store.get('week', null);
+  state.week = validWeek(savedWeek) ? savedWeek : cloneWeek(DEFAULT_WEEK);
+  state.shop = store.get('shop', {}) || {};
+  state.mday = (new Date().getDay() + 6) % 7;
+  state.msub = 'day';
+
+  function todayIdx(){ return (new Date().getDay() + 6) % 7; }
+  function dishOf(day, key){ return DISHES[state.week[day][key]]; }
+  function dayTotals(day){
+    return SLOTS.reduce(function(a, s){ var d = DISHES[day[s.key]]; return { p: a.p + d.p, k: a.k + d.k }; }, { p: 0, k: 0 });
+  }
+
+  /* описание блюда в плане дня (дома) */
+  function descOf(x){
+    if (state.mode === 'home' && x.slot) {
+      var d = dishOf(todayIdx(), x.slot);
+      if (d) return d.name + ' · ' + d.p + ' г белка, ' + d.k + ' ккал';
+    }
+    return x.d;
+  }
+
+  function fmtNum(n){
+    var r = Math.round(n * 8) / 8, w = Math.floor(r), f = r - w;
+    var m = { 0: '', 0.125: '⅛', 0.25: '¼', 0.375: '⅜', 0.5: '½', 0.625: '⅝', 0.75: '¾', 0.875: '⅞' };
+    var fs = m[f] || '';
+    return w ? String(w) + fs : (fs || '0');
+  }
+  function fmtAmt(id, a){
+    var g = ING[id];
+    if (g.u === 'г' || g.u === 'мл') return a + ' ' + g.u;
+    if (g.u === 'шт') return fmtNum(a) + ' шт.';
+    return fmtNum(a) + ' ' + g.u;
+  }
+  function fmtSpice(id, a){
+    if (id === 'bay') return a + ' шт.';
+    return a <= 0.125 ? 'щепотка' : fmtNum(a) + ' ч.л.';
+  }
+  function round10(n){ return Math.ceil(n / 10 - 1e-9) * 10; }
+  function fmtKg(g){ return g >= 1000 ? (g / 1000).toFixed(1).replace('.', ',').replace(',0', '') + ' кг' : round10(g) + ' г'; }
+
+  /* количество для списка «купить сегодня» */
+  function shopQty(id, a){
+    var g = ING[id];
+    if (g.u === 'г' && g.w) return Math.ceil(a / g.w - 1e-9) + ' шт.';
+    if (g.u === 'г') return fmtKg(a);
+    if (g.u === 'мл') return a + ' мл';
+    if (g.u === 'шт') return fmtNum(a) + ' шт.';
+    if (g.u === 'ст.л.') return Math.ceil(a / 20 - 1e-9) + ' пучок';
+    return fmtAmt(id, a);
+  }
+  /* количество для запасов на неделю */
+  function stockQty(id, a){
+    if (id === 'garlic') return Math.ceil(a / 10 - 1e-9) + ' × головка (~' + a + ' зубчиков)';
+    if (id === 'oil') return 'хватит ~100 мл';
+    if (id === 'paste') return '1 тюбик';
+    if (id === 'tcan') return Math.ceil(a / 400 - 1e-9) + ' × банка ~400 г';
+    if (id === 'beans') return Math.ceil(a / 400 - 1e-9) + ' × банка';
+    if (id === 'kraut') return '≈ ' + (Math.ceil(a / 500 - 1e-9) * 0.5).toString().replace('.', ',') + ' кг';
+    return fmtAmt(id, a);
+  }
+
+  function aggregateDay(day){
+    var items = {};
+    SLOTS.forEach(function(s){
+      var d = DISHES[day[s.key]];
+      d.ing.forEach(function(r){
+        var it = items[r[0]] || (items[r[0]] = { total: 0, uses: [] });
+        it.total += r[1];
+        it.uses.push(fmtAmt(r[0], r[1]) + ' · ' + d.short);
+      });
+    });
+    return items;
+  }
+  function aggregateWeek(){
+    var ing = {}, sp = {}, spDish = {};
+    state.week.forEach(function(day){
+      SLOTS.forEach(function(s){
+        var d = DISHES[day[s.key]];
+        d.ing.forEach(function(r){ ing[r[0]] = (ing[r[0]] || 0) + r[1]; });
+        d.sp.forEach(function(r){
+          sp[r[0]] = (sp[r[0]] || 0) + r[1];
+          spDish[r[0]] = spDish[r[0]] || {};
+          spDish[r[0]][d.short] = true;
+        });
+      });
+    });
+    return { ing: ing, sp: sp, spDish: spDish };
+  }
+
+  /* ---- вкладка «Блюда» ---- */
+  function renderDays(){
+    $('#days').innerHTML = DAYS.map(function(n, i){
+      var t = dayTotals(state.week[i]);
+      var bad = t.k > K_LIMIT || t.p < P_GOAL;
+      return '<button type="button" data-d="' + i + '" aria-pressed="' + (i === state.mday) + '"' +
+        (bad ? ' class="warn"' : '') + (i === todayIdx() ? ' aria-current="date"' : '') +
+        ' aria-label="' + DAYS_NAME[i] + '"><span>' + n + '</span><small>' + Math.round(t.p) + ' г</small></button>';
+    }).join('');
+  }
+
+  function renderMeals(){
+    var day = state.week[state.mday];
+    var t = dayTotals(day);
+    var warn = '';
+    if (t.k > K_LIMIT) warn = '<p class="over-text" style="margin:6px 0 0">Выше лимита на ' + Math.round(t.k - K_LIMIT) + ' ккал</p>';
+    else if (t.p < P_GOAL) warn = '<p class="over-text" style="margin:6px 0 0">Белка не хватает на ' + Math.round(P_GOAL - t.p) + ' г</p>';
+    $('#daySum').innerHTML =
+      '<div class="row"><h2>' + DAYS_NAME[state.mday] + '</h2><span class="muted" style="font-size:14px">' + WEEK_LABEL + '</span></div>' +
+      '<div class="row" style="margin-top:6px"><span><strong>' + Math.round(t.p) + ' г</strong> белка</span><span><strong>' + Math.round(t.k).toLocaleString('ru-RU') + '</strong> из ' + K_LIMIT + ' ккал</span></div>' +
+      '<div class="kbar' + (t.k > K_LIMIT ? ' over' : '') + '" style="margin-top:8px"><b style="width:' + Math.min(t.k / K_LIMIT, 1) * 100 + '%"></b></div>' +
+      warn +
+      '<p class="muted" style="margin:10px 0 0;font-size:14px">К завтраку: Opti-Men 3 таблетки и креатин 3–5 г. Цифры приблизительные, ±10%.</p>';
+
+    $('#meals').innerHTML = SLOTS.map(function(s){
+      var id = day[s.key], d = DISHES[id];
+      var opts = Object.keys(DISHES).filter(function(k){ return DISHES[k].slot === s.pool; }).map(function(k){
+        var o = DISHES[k];
+        return '<option value="' + k + '"' + (k === id ? ' selected' : '') + '>' + esc(o.name) + ' · ' + o.p + ' г, ' + o.k + ' ккал</option>';
+      }).join('');
+      var ings = d.ing.map(function(r){ return '<li>' + esc(ING[r[0]].n) + ': ' + fmtAmt(r[0], r[1]) + '</li>'; }).join('');
+      var steps = d.steps.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('');
+      return '<article class="meal">' +
+        '<div class="mhead"><span class="time">' + s.t + '</span><div><span class="mlab">' + s.label + '</span><strong class="mname">' + esc(d.name) + '</strong>' +
+        '<span class="mnum">' + d.p + ' г белка, ' + d.k + ' ккал' + (d.min ? ' · ' + d.min + ' мин' : '') + '</span></div></div>' +
+        '<details><summary>Состав и приготовление</summary>' +
+        '<h4>Продукты</h4><ul>' + ings + '</ul>' +
+        (d.sptxt ? '<h4>Приправы</h4><p style="margin:0">' + esc(d.sptxt) + '</p>' : '') +
+        '<h4>Как готовить</h4><ol>' + steps + '</ol>' +
+        (d.note ? '<p class="muted" style="margin:10px 0 0">' + esc(d.note) + '</p>' : '') +
+        '</details>' +
+        '<div class="mact"><label class="swap"><span>Заменить блюдо</span><select data-swap="' + s.key + '">' + opts + '</select></label>' +
+        '<button type="button" class="eat" data-eat="' + s.key + '">Записать в белок</button></div>' +
+        '</article>';
+    }).join('');
+  }
+
+  /* ---- вкладка «Покупки» ---- */
+  function shopRow(key, name, sub, qty){
+    var on = !!state.shop[key];
+    return '<label class="srow' + (on ? ' done' : '') + '"><input type="checkbox" data-shop="' + esc(key) + '"' + (on ? ' checked' : '') + '>' +
+      '<span class="n">' + esc(name) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="q">' + esc(qty) + '</span></label>';
+  }
+
+  function dayShopData(){
+    var items = aggregateDay(state.week[state.mday]);
+    return Object.keys(items).filter(function(id){ return !ING[id].stock; }).map(function(id){
+      return { id: id, c: ING[id].c, n: ING[id].n, qty: shopQty(id, items[id].total), uses: items[id].uses };
+    });
+  }
+  function stockData(){
+    var w = aggregateWeek();
+    return Object.keys(w.ing).filter(function(id){ return ING[id].stock && w.ing[id] > 0; }).map(function(id){
+      return { id: id, n: ING[id].n, qty: stockQty(id, w.ing[id]) };
+    });
+  }
+
+  function renderShop(){
+    var w = aggregateWeek();
+    var daily = dayShopData();
+    var h = '<div class="panel shop"><div class="row"><h2>Купить на ' + DAYS_LONG[state.mday] + '</h2><button type="button" class="link" id="copyShop">Скопировать</button></div>';
+    CATS.forEach(function(cat, ci){
+      var rows = daily.filter(function(x){ return x.c === ci; });
+      if (!rows.length) return;
+      h += '<h3>' + cat + '</h3>';
+      rows.forEach(function(x){
+        h += shopRow('d' + state.mday + ':' + x.id, x.n, x.uses.length > 1 ? x.uses.join(' + ') : '', x.qty);
+      });
+    });
+    h += '</div>';
+
+    h += '<div class="panel shop"><h2>Запасы на неделю</h2><p class="muted" style="margin:0 0 4px">Берёшь один раз. Отметь то, что уже есть дома.</p>';
+    stockData().forEach(function(x){ h += shopRow('stock:' + x.id, x.n, '', x.qty); });
+    h += '</div>';
+
+    h += '<div class="panel shop"><h2>Приправы</h2><p class="muted" style="margin:0 0 4px">Покупаешь один раз. В правой колонке сколько уйдёт за неделю.</p>';
+    SPICES.forEach(function(s){
+      var id = s[0], used = w.sp[id] || 0;
+      if (!used) return;
+      var uses = Object.keys(w.spDish[id]).join(', ');
+      var qty = id === 'bay' ? used + ' листьев' : '~' + fmtNum(Math.round(used * 2) / 2) + ' ч.л.';
+      h += shopRow('sp:' + id, s[1], 'купить ' + s[2] + ' · ' + uses, qty);
+    });
+    h += '<p class="muted" style="margin:12px 0 0;font-size:14px">Хмели-сунели и другие смеси: смотри состав, бери без сахара и глутамата. Если найдёшь копчёную паприку, бери вместо обычной для курицы, чили и бёдер. Если нет свежей зелени, 1 ч.л. сушёного укропа заменяет 1 ст.л. свежего.</p>';
+    h += '<p class="muted" style="margin:8px 0 0;font-size:14px">1 ч.л. без горки: молотые специи ~2,3 г, соль ~6 г. Щепотка ≈ ⅛ ч.л.</p>';
+    h += '</div>';
+    h += '<div class="panel"><button type="button" class="link" id="clearShop">Сбросить все отметки</button></div>';
+    $('#menuShop').innerHTML = h;
+  }
+
+  function renderMenu(){
+    $$('#menuSeg button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.sub === state.msub)); });
+    $('#menuDay').hidden = state.msub !== 'day';
+    $('#menuShop').hidden = state.msub !== 'shop';
+    renderDays();
+    if (state.msub === 'day') renderMeals(); else renderShop();
+  }
+
+  function poolOf(slot){ return Object.keys(DISHES).filter(function(id){ return DISHES[id].slot === slot; }); }
+  function shuf(a){
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function seq7(ids){ var out = []; while (out.length < 7) out = out.concat(shuf(ids)); return out.slice(0, 7); }
+  function shuffleWeek(){
+    for (var n = 0; n < 400; n++) {
+      var b = seq7(poolOf('b')), l = seq7(poolOf('l')), d = seq7(poolOf('d'));
+      var week = [], ok = true;
+      for (var i = 0; i < 7; i++) {
+        week.push({ b: b[i], s1: 'sn1', l: l[i], s2: 'sn2', d: d[i] });
+        var t = dayTotals(week[i]);
+        if (t.k > K_LIMIT || t.p < P_GOAL) { ok = false; break; }
+      }
+      if (ok) return week;
+    }
+    return null;
+  }
+  function weekChanged(){
+    store.set('week', state.week);
+    renderMenu(); renderDay();
+  }
+
+  function eatDish(key){
+    ensureDay();
+    var d = dishOf(state.mday, key);
+    state.day.log.push({ n: d.name, p: d.p, k: d.k, m: 1 });
+    saveDay(); renderProtein();
+  }
+
+  function copyText(txt){
+    try { return navigator.clipboard.writeText(txt); } catch (e) { return Promise.reject(e); }
+  }
+
   /* ---------- Навигация и события ---------- */
   function show(view){
     state.view = view; store.set('view', view);
@@ -531,12 +997,13 @@ nav.bar button[aria-current="page"]::before{content:"";position:absolute;top:0;l
     $$('nav.bar button').forEach(function(b){
       if (b.dataset.go === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
+    if (view === 'menu') renderMenu();
     window.scrollTo(0, 0);
   }
 
   function setMode(m){
     state.mode = m; store.set('mode', m);
-    $$('.seg button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
+    $$('.top .seg button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
     renderDay();
   }
 
@@ -544,7 +1011,7 @@ nav.bar button[aria-current="page"]::before{content:"";position:absolute;top:0;l
     $('#today').textContent = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
     buildProtein(); buildCalc();
 
-    $$('.seg button').forEach(function(b){ b.addEventListener('click', function(){ setMode(b.dataset.mode); }); });
+    $$('.top .seg button').forEach(function(b){ b.addEventListener('click', function(){ setMode(b.dataset.mode); }); });
     $$('nav.bar button').forEach(function(b){ b.addEventListener('click', function(){ show(b.dataset.go); }); });
 
     $('#timeline').addEventListener('change', function(e){
@@ -596,13 +1063,63 @@ nav.bar button[aria-current="page"]::before{content:"";position:absolute;top:0;l
       renderCalc();
     });
 
+    $('#menuSeg').addEventListener('click', function(e){
+      var b = e.target.closest('button[data-sub]');
+      if (!b) return;
+      state.msub = b.dataset.sub; renderMenu();
+    });
+    $('#days').addEventListener('click', function(e){
+      var b = e.target.closest('button[data-d]');
+      if (!b) return;
+      state.mday = Number(b.dataset.d); renderMenu();
+    });
+    $('#meals').addEventListener('change', function(e){
+      var key = e.target.dataset && e.target.dataset.swap;
+      if (!key) return;
+      state.week[state.mday][key] = e.target.value;
+      weekChanged();
+    });
+    $('#meals').addEventListener('click', function(e){
+      var b = e.target.closest('button[data-eat]');
+      if (!b) return;
+      eatDish(b.dataset.eat);
+      var old = b.textContent; b.textContent = 'Записано'; b.disabled = true;
+      setTimeout(function(){ b.textContent = old; b.disabled = false; }, 1500);
+    });
+    $('#shuffle').addEventListener('click', function(){
+      var w = shuffleWeek();
+      if (!w) { alert('Не удалось подобрать неделю в рамках 150 г белка и 1500 ккал. Оставил как было.'); return; }
+      state.week = w; weekChanged();
+    });
+    $('#resetWeek').addEventListener('click', function(){
+      state.week = cloneWeek(DEFAULT_WEEK); weekChanged();
+    });
+    $('#menuShop').addEventListener('change', function(e){
+      var k = e.target.dataset && e.target.dataset.shop;
+      if (!k) return;
+      if (e.target.checked) state.shop[k] = true; else delete state.shop[k];
+      store.set('shop', state.shop);
+      var row = e.target.closest('.srow'); if (row) row.classList.toggle('done', e.target.checked);
+    });
+    $('#menuShop').addEventListener('click', function(e){
+      if (e.target.id === 'clearShop') {
+        if (confirm('Сбросить все отметки в списке покупок?')) { state.shop = {}; store.set('shop', state.shop); renderShop(); }
+      }
+      if (e.target.id === 'copyShop') {
+        var lines = ['Купить на ' + DAYS_LONG[state.mday] + ':'];
+        dayShopData().forEach(function(x){ lines.push('- ' + x.n + ': ' + x.qty); });
+        var btn = e.target;
+        copyText(lines.join('\n')).then(function(){ btn.textContent = 'Скопировано'; setTimeout(function(){ btn.textContent = 'Скопировать'; }, 1500); }, function(){ btn.textContent = 'Не удалось'; setTimeout(function(){ btn.textContent = 'Скопировать'; }, 1500); });
+      }
+    });
+
     document.addEventListener('visibilitychange', function(){
-      if (document.visibilityState === 'visible') { ensureDay(); renderDay(); renderProtein(); }
+      if (document.visibilityState === 'visible') { ensureDay(); renderDay(); renderProtein(); if (state.view === 'menu') renderMenu(); }
     });
 
     setMode(state.mode);
     renderProtein(); renderCalc();
-    show(['day', 'protein', 'gear', 'rules'].indexOf(state.view) >= 0 ? state.view : 'day');
+    show(['day', 'protein', 'menu', 'gear', 'rules'].indexOf(state.view) >= 0 ? state.view : 'day');
   }
 
   init();

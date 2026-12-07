@@ -263,6 +263,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
           <li>Каждое блюдо готовлю прямо перед едой, либо все три блюда дня сразу. Заготовок на другие дни нет.</li>
           <li>К каждому блюду записаны специи и их количество, специи входят в список покупок.</li>
           <li>Добавки: Opti-Men 3 таблетки и креатин 3–5 г каждый день.</li>
+          <li>L-карнитин жидкий: 10 мл (2000 мг) за 30 минут до тренировки, раз в день.</li>
         </ul>
       </details>
 
@@ -369,7 +370,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     day: store.get('day', null),
     calc: store.get('calc', null)
   };
-  var CALC_DEFAULT = { days: 13, shakes: 2, travel: 2, serv: 30, have: 1000, cre: 4, tabs: 3 };
+  var CALC_DEFAULT = { days: 13, shakes: 2, travel: 2, serv: 30, have: 1000, cre: 4, tabs: 3, car: 10 };
   state.calc = Object.assign({}, CALC_DEFAULT, state.calc || {});
 
   function ensureDay(){
@@ -385,8 +386,9 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
   var PLAN = {
     home: [
       { id:'h-wake',  t:'07:00', h:'Подъём', d:'В одно и то же время каждый день.' },
-      { id:'h-cardio',t:'07:15', h:'Утреннее кардио', d:'' },
-      { id:'h-shop',  t:'07:45', h:'Магазины', d:'После кардио, до завтрака.' },
+      { id:'h-car',   t:'07:00', h:'L-карнитин', d:'10 мл (2000 мг) за 30 минут до кардио.' },
+      { id:'h-cardio',t:'07:30', h:'Утреннее кардио', d:'' },
+      { id:'h-shop',  t:'08:15', h:'Магазины', d:'После кардио, до завтрака.' },
       { id:'h-sup',   t:'09:00', h:'Добавки', d:'Opti-Men 3 таблетки, креатин 3–5 г вместе с завтраком.' },
       { id:'h-b',     t:'09:00', h:'Завтрак', slot:'b', d:'Готовлю прямо перед едой, без хлеба и сахара.' },
       { id:'h-s1',    t:'11:30', h:'Перекус', slot:'s1', d:'' },
@@ -402,6 +404,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
       { id:'t-sh1',   t:'11:30', h:'Шейк 1', d:'30 г порошка. В поездке 2 шейка в день, банки хватает.' },
       { id:'t-l',     t:'13:00', h:'Обед в столовой', d:'Суп, двойное мясное, салат. Столовая до 14:30.' },
       { id:'t-sh2',   t:'17:30', h:'Шейк 2', d:'Перед залом, чтобы не идти голодным.' },
+      { id:'t-car',   t:'18:20', h:'L-карнитин', d:'10 мл (2000 мг) за 30 минут до зала.' },
       { id:'t-end',   t:'18:30', h:'Конец работы', d:'Дорога до зала 20 минут.' },
       { id:'t-gym',   t:'18:50', h:'Зал', d:'Силовая и кардио через день.' },
       { id:'t-leave', t:'19:55', h:'Выход из зала', d:'В столовой к 20:15.' },
@@ -549,7 +552,8 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     ['serv',   'Порция протеина, г', ''],
     ['have',   'Протеина уже есть, г', 'банка 1000 г'],
     ['cre',    'Креатин, г в день', '3–5 г'],
-    ['tabs',   'Opti-Men, таблеток в день', '']
+    ['tabs',   'Opti-Men, таблеток в день', ''],
+    ['car',    'L-карнитин, мл в день', 'по этикетке 10 мл, в дни зала']
   ];
 
   function buildCalc(){
@@ -579,6 +583,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
       '<div><span>Протеин<small>' + fmt(servings) + ' порций</small></span><b>' + fmt(grams) + ' г</b></div>' +
       '<div><span>Креатин<small>на всю поездку</small></span><b>' + fmt(c.days * c.cre) + ' г</b></div>' +
       '<div><span>Opti-Men<small>на всю поездку</small></span><b>' + fmt(c.days * c.tabs) + ' таб.</b></div>' +
+      '<div><span>L-карнитин<small>дни зала, перелей в маленькую бутылочку</small></span><b>' + fmt(fullDays * c.car) + ' мл</b></div>' +
       '<div class="buy" style="display:block;border:0">' +
         (short > 0
           ? '<strong>Не хватает ' + fmt(short) + ' г протеина.</strong><br>Удобнее докупить банку на ' + fmt(buy) + ' г, останется запас ' + fmt(spare) + ' г.'

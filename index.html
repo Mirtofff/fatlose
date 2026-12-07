@@ -279,6 +279,32 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
 
   <!-- Правила -->
   <section data-view="rules" hidden>
+    <div class="panel" id="syncBox">
+      <h2>Синхронизация</h2>
+      <p class="muted" style="margin:6px 0 0;font-size:14px">Вес и отметки хранятся в твоём приватном репозитории <b>collection-data</b> (файл fatlose/data.json) и одинаково видны на телефоне и компьютере.</p>
+      <div id="syncOff">
+        <form class="wrow" id="syncForm" style="margin-top:10px">
+          <input type="password" id="syncToken" placeholder="Токен GitHub (github_pat_…)" autocomplete="off" aria-label="Токен GitHub">
+          <button class="btn" type="submit">Подключить</button>
+        </form>
+        <details style="margin-top:8px"><summary>Как получить токен</summary>
+          <ol style="margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.5">
+            <li>GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.</li>
+            <li>Repository access: Only select repositories → collection-data.</li>
+            <li>Permissions → Repository permissions → Contents: Read and write.</li>
+            <li>Скопируй токен и вставь сюда. То же самое повтори на втором устройстве, токен можно использовать тот же.</li>
+          </ol>
+          <p class="muted" style="font-size:13px;margin:8px 0 0">Токен хранится только в этом браузере. Первым подключай устройство, где уже есть записи: на втором устройстве данные из репозитория заменят локальные.</p>
+        </details>
+      </div>
+      <div id="syncOn" hidden>
+        <div class="row" style="margin-top:10px"><span id="syncStatus" class="muted" style="font-size:14px"></span></div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn" type="button" id="syncNowBtn" style="flex:1">Синхронизировать</button>
+          <button class="btn" type="button" id="syncOffBtn" style="flex:0 0 auto;padding:0 16px;background:var(--line);color:var(--ink)">Отключить</button>
+        </div>
+      </div>
+    </div>
     <div class="panel">
       <details open>
         <summary>Дома</summary>
@@ -382,8 +408,16 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
   /* Хранилище: если localStorage недоступен, страница работает без сохранения */
   var store = {
     get: function(k, d){ try { var v = localStorage.getItem('plan.' + k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
-    set: function(k, v){ try { localStorage.setItem('plan.' + k, JSON.stringify(v)); } catch(e){} }
+    set: function(k, v, quiet){
+      try { localStorage.setItem('plan.' + k, JSON.stringify(v)); } catch(e){}
+      if (!quiet && SYNCED.indexOf(k) >= 0) {
+        var m = store.get('syncmeta', {}) || {}; m[k] = Date.now();
+        try { localStorage.setItem('plan.syncmeta', JSON.stringify(m)); } catch(e){}
+        schedulePush();
+      }
+    }
   };
+  var SYNCED = ['weights', 'day', 'shop', 'week', 'tripStart', 'calc'];
 
   function todayKey(){
     var d = new Date();
@@ -403,7 +437,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
   function ensureDay(){
     if (!state.day || state.day.date !== todayKey()) {
       state.day = { date: todayKey(), checks: {}, log: [] };
-      store.set('day', state.day);
+      store.set('day', state.day, true);
     }
   }
   ensureDay();
@@ -790,7 +824,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     });
   }
   if (store.get('menuv', '') !== MENU_VERSION) {
-    store.set('menuv', MENU_VERSION); store.set('week', null); store.set('shop', {});
+    store.set('menuv', MENU_VERSION, true); store.set('week', null, true); store.set('shop', {}, true);
   }
   var savedWeek = store.get('week', null);
   state.week = validWeek(savedWeek) ? savedWeek : cloneWeek(DEFAULT_WEEK);
@@ -1090,6 +1124,83 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     }).join('') : '<li><span class="muted">Пока пусто.</span></li>';
   }
 
+  /* ---------- Синхронизация через приватный репозиторий GitHub ---------- */
+  var SYNC = { repo: 'Mirtofff/collection-data', path: 'fatlose/data.json' };
+  var syncBusy = false, syncTimer = null;
+  function b64e(t){ return btoa(unescape(encodeURIComponent(t))); }
+  function b64d(t){ return decodeURIComponent(escape(atob(String(t).replace(/\s/g, '')))); }
+  function syncToken(){ var c = store.get('sync', null); return c && c.token ? c.token : ''; }
+  function syncStatus(msg, bad){
+    var el = $('#syncStatus'); if (!el) return;
+    el.textContent = msg; el.style.color = bad ? 'var(--over)' : '';
+  }
+  function syncUI(){
+    var on = !!syncToken();
+    $('#syncOn').hidden = !on; $('#syncOff').hidden = on;
+  }
+  function gh(method, body){
+    return fetch('https://api.github.com/repos/' + SYNC.repo + '/contents/' + SYNC.path, {
+      method: method, cache: 'no-store',
+      headers: { 'Authorization': 'Bearer ' + syncToken(), 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined
+    });
+  }
+  function schedulePush(){
+    if (!syncToken()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function(){ syncNow(0); }, 1500);
+  }
+  function syncNow(attempt){
+    if (!syncToken()) return Promise.resolve();
+    if (syncBusy) { schedulePush(); return Promise.resolve(); }
+    syncBusy = true; syncStatus('Синхронизация…');
+    var meta = store.get('syncmeta', {}) || {};
+    SYNCED.forEach(function(k){
+      if (meta[k] == null) { try { if (localStorage.getItem('plan.' + k) !== null) meta[k] = 1; } catch(e){} }
+    });
+    var applied = false;
+    return gh('GET').then(function(r){
+      if (r.status === 404) return { sha: null, data: { keys: {} } };
+      if (r.status === 401 || r.status === 403) throw new Error('auth');
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.json().then(function(j){
+        var d; try { d = JSON.parse(b64d(j.content)); } catch(e){ d = null; }
+        if (!d || !d.keys) d = { keys: {} };
+        return { sha: j.sha, data: d };
+      });
+    }).then(function(rem){
+      var keys = rem.data.keys, push = false;
+      SYNCED.forEach(function(k){
+        var rt = keys[k] ? keys[k].t : 0, lt = meta[k] || 0;
+        if (rt > lt) { store.set(k, keys[k].v, true); meta[k] = rt; applied = true; }
+        else if (lt > rt) { keys[k] = { t: lt, v: store.get(k, null) }; push = true; }
+      });
+      store.set('syncmeta', meta, true);
+      if (!push) return;
+      var body = { message: 'sync', content: b64e(JSON.stringify({ v: 1, keys: keys })) };
+      if (rem.sha) body.sha = rem.sha;
+      return gh('PUT', body).then(function(r){
+        if (r.status === 409 || r.status === 422) throw new Error('conflict');
+        if (r.status === 404 || r.status === 401 || r.status === 403) throw new Error('auth');
+        if (!r.ok) throw new Error('http ' + r.status);
+      });
+    }).then(function(){
+      syncBusy = false;
+      var t = new Date();
+      syncStatus('Синхронизировано в ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'));
+      if (applied) {
+        var a = document.activeElement;
+        if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.id !== 'syncToken') syncStatus('Есть обновления с другого устройства, обнови страницу', true);
+        else location.reload();
+      }
+    }, function(err){
+      syncBusy = false;
+      if (err && err.message === 'conflict' && attempt < 2) return syncNow(attempt + 1);
+      if (err && err.message === 'auth') syncStatus('Нет доступа: проверь токен и право Contents: Read and write для collection-data', true);
+      else syncStatus('Не удалось синхронизировать (нет сети?). Данные сохранены на этом устройстве.', true);
+    });
+  }
+
   /* ---------- Навигация и события ---------- */
   function show(view){
     state.view = view; store.set('view', view);
@@ -1233,8 +1344,22 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
       renderWeight();
     });
     document.addEventListener('visibilitychange', function(){
-      if (document.visibilityState === 'visible') { ensureDay(); renderDay(); renderProtein(); if (state.view === 'menu') renderMenu(); }
+      if (document.visibilityState === 'visible') { ensureDay(); renderDay(); renderProtein(); if (state.view === 'menu') renderMenu(); syncNow(0); }
     });
+    $('#syncForm').addEventListener('submit', function(e){
+      e.preventDefault();
+      var t = $('#syncToken').value.trim();
+      if (!t) return;
+      store.set('sync', { token: t }, true);
+      $('#syncToken').value = '';
+      syncUI(); syncNow(0);
+    });
+    $('#syncNowBtn').addEventListener('click', function(){ syncNow(0); });
+    $('#syncOffBtn').addEventListener('click', function(){
+      if (confirm('Отключить синхронизацию на этом устройстве? Данные в репозитории останутся.')) { store.set('sync', null, true); syncUI(); }
+    });
+    window.addEventListener('online', function(){ syncNow(0); });
+    syncUI(); syncNow(0);
 
     setMode(state.mode);
     renderProtein(); renderCalc();

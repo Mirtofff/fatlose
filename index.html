@@ -144,6 +144,20 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
 .srow .q{color:var(--muted);font-variant-numeric:tabular-nums;text-align:right;max-width:150px}
 .srow.done .n{text-decoration:line-through;color:var(--muted)}
 
+.wrow{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}
+.wrow .btn{grid-column:auto;padding:0 18px}
+.wstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.wstats div{border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.wstats b{display:block;font:700 18px var(--display);font-variant-numeric:tabular-nums}
+.wstats small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.wchart{margin-top:10px}
+.whist{list-style:none;margin:8px 0 0;padding:0}
+.whist li{display:grid;grid-template-columns:56px 1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.whist li:last-child{border-bottom:0}
+.whist .d{color:var(--muted);font-variant-numeric:tabular-nums}
+.whist .dl{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.whist button{border:0;background:none;color:var(--muted);font:500 14px var(--body);text-decoration:underline;min-height:40px;cursor:pointer}
+
 :focus-visible{outline:3px solid var(--protein);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -172,6 +186,18 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
         <span>Дата выезда</span>
         <input type="date" id="tripStart">
       </label>
+    </div>
+
+    <div class="panel" id="weightBox" hidden>
+      <div class="row"><h2>Вес</h2><span class="muted" style="font-size:14px">каждое утро дома</span></div>
+      <form class="wrow" id="wForm">
+        <input type="text" id="wInput" inputmode="decimal" placeholder="Например, 92,4" autocomplete="off" aria-label="Вес в килограммах">
+        <button class="btn" type="submit" id="wBtn">Записать</button>
+      </form>
+      <div id="wStats"></div>
+      <div class="wchart" id="wChart"></div>
+      <details style="margin-top:8px"><summary>История замеров</summary><ul class="whist" id="wHist"></ul></details>
+      <p class="muted" style="margin:10px 0 0;font-size:14px">Взвешивайся сразу после туалета, до воды и еды, на одних и тех же весах. Скачки на 0,5–1 кг за день нормальны, смотри на среднее за неделю. В командировке замера нет.</p>
     </div>
 
     <div class="panel">
@@ -264,6 +290,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
           <li>К каждому блюду записаны специи и их количество, специи входят в список покупок.</li>
           <li>Добавки: Opti-Men 3 таблетки и креатин 3–5 г каждый день.</li>
           <li>L-карнитин жидкий: 10 мл (2000 мг) за 30 минут до тренировки, раз в день.</li>
+          <li>Вес: каждое утро дома сразу после подъёма, до воды и еды. В командировке замера нет.</li>
         </ul>
       </details>
 
@@ -386,6 +413,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
   var PLAN = {
     home: [
       { id:'h-wake',  t:'07:00', h:'Подъём', d:'В одно и то же время каждый день.' },
+      { id:'h-w',     t:'07:00', h:'Взвешивание', d:'Сразу после туалета, до воды и еды. Запиши вес в блоке выше.' },
       { id:'h-car',   t:'07:00', h:'L-карнитин', d:'10 мл (2000 мг) сразу после пробуждения, за 30 минут до кардио.' },
       { id:'h-go',    t:'07:10', h:'Сборы и дорога', d:'10 минут на сборы, 10 минут дорога.' },
       { id:'h-cardio',t:'07:30', h:'Утреннее кардио', d:'' },
@@ -480,6 +508,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     var done = p.list.filter(function(x){ return state.day.checks[x.id]; }).length;
     $('#dayCount').textContent = done + ' из ' + p.list.length;
     $('#dayBar').style.width = (done / p.list.length * 100) + '%';
+    renderWeight();
   }
 
   /* ---------- Белок ---------- */
@@ -996,6 +1025,71 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     try { return navigator.clipboard.writeText(txt); } catch (e) { return Promise.reject(e); }
   }
 
+  /* ---------- Вес ---------- */
+  state.weights = (function(){
+    var w = store.get('weights', []);
+    return Array.isArray(w) ? w.filter(function(x){ return x && typeof x.d === 'string' && isFinite(x.w); }) : [];
+  })();
+  function kg1(n){ return n.toFixed(1).replace('.', ','); }
+  function dKg(n){ var r = Math.round(n * 10) / 10; return r === 0 ? '0,0 кг' : (r > 0 ? '+' : '−') + kg1(Math.abs(r)) + ' кг'; }
+  function dShort(d){ var q = d.split('-'); return q[2] + '.' + q[1]; }
+  function sortedWeights(){ return state.weights.slice().sort(function(a, b){ return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; }); }
+
+  function weightChart(list){
+    var pts = list.slice(-30);
+    if (pts.length < 2) return '<p class="muted" style="margin:10px 0 0;font-size:14px">График появится после второго замера.</p>';
+    var W = 320, H = 112, pl = 36, pr = 8, pt = 10, pb = 20;
+    var ws = pts.map(function(x){ return x.w; });
+    var min = Math.min.apply(null, ws), max = Math.max.apply(null, ws);
+    if (max - min < 0.5) { var mid = (max + min) / 2; min = mid - 0.25; max = mid + 0.25; }
+    var X = function(i){ return pl + (W - pl - pr) * i / (pts.length - 1); };
+    var Y = function(v){ return pt + (H - pt - pb) * (1 - (v - min) / (max - min)); };
+    var path = pts.map(function(q, i){ return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(q.w).toFixed(1); }).join(' ');
+    var dots = pts.map(function(q, i){ return '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(q.w).toFixed(1) + '" r="3" style="fill:var(--protein)"/>'; }).join('');
+    var tx = 'style="fill:var(--muted);font:11px sans-serif"';
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="График веса за последние замеры">' +
+      '<line x1="' + pl + '" y1="' + Y(max).toFixed(1) + '" x2="' + (W - pr) + '" y2="' + Y(max).toFixed(1) + '" style="stroke:var(--line)"/>' +
+      '<line x1="' + pl + '" y1="' + Y(min).toFixed(1) + '" x2="' + (W - pr) + '" y2="' + Y(min).toFixed(1) + '" style="stroke:var(--line)"/>' +
+      '<path d="' + path + '" fill="none" stroke-width="2" stroke-linejoin="round" style="stroke:var(--protein)"/>' + dots +
+      '<text x="' + (pl - 4) + '" y="' + (Y(max) + 4).toFixed(1) + '" text-anchor="end" ' + tx + '>' + kg1(max) + '</text>' +
+      '<text x="' + (pl - 4) + '" y="' + (Y(min) + 4).toFixed(1) + '" text-anchor="end" ' + tx + '>' + kg1(min) + '</text>' +
+      '<text x="' + pl + '" y="' + (H - 4) + '" ' + tx + '>' + dShort(pts[0].d) + '</text>' +
+      '<text x="' + (W - pr) + '" y="' + (H - 4) + '" text-anchor="end" ' + tx + '>' + dShort(pts[pts.length - 1].d) + '</text></svg>';
+  }
+
+  function renderWeight(){
+    var box = $('#weightBox');
+    box.hidden = state.mode !== 'home';
+    if (box.hidden) return;
+    var list = sortedWeights(), today = todayKey();
+    var t = list.filter(function(x){ return x.d === today; })[0];
+    var inp = $('#wInput');
+    if (document.activeElement !== inp) inp.value = t ? kg1(t.w) : '';
+    $('#wBtn').textContent = t ? 'Обновить' : 'Записать';
+
+    if (!list.length) {
+      $('#wStats').innerHTML = '<p class="muted" style="margin:12px 0 0">Замеров пока нет. Взвесься утром и запиши вес.</p>';
+    } else {
+      var first = list[0], last = list[list.length - 1];
+      var avg = '';
+      if (list.length >= 7) {
+        var l7 = list.slice(-7), a = l7.reduce(function(s2, x){ return s2 + x.w; }, 0) / 7;
+        avg = '<p class="muted" style="margin:8px 0 0;font-size:14px">Среднее за последние 7 замеров: <strong>' + kg1(a) + ' кг</strong></p>';
+      }
+      $('#wStats').innerHTML = '<div class="wstats">' +
+        '<div><b>' + kg1(last.w) + '</b><small>сейчас, кг (' + dShort(last.d) + ')</small></div>' +
+        '<div><b>' + kg1(first.w) + '</b><small>старт, кг (' + dShort(first.d) + ')</small></div>' +
+        '<div><b>' + dKg(last.w - first.w).replace(' кг', '') + '</b><small>с начала, кг</small></div></div>' + avg;
+    }
+    $('#wChart').innerHTML = weightChart(list);
+    $('#wHist').innerHTML = list.length ? list.slice().reverse().map(function(x, i, arr){
+      var prev = arr[i + 1];
+      return '<li><span class="d">' + dShort(x.d) + '</span><strong>' + kg1(x.w) + ' кг</strong>' +
+        '<span class="dl">' + (prev ? dKg(x.w - prev.w) : '') + '</span>' +
+        '<button type="button" data-wdel="' + x.d + '">Убрать</button></li>';
+    }).join('') : '<li><span class="muted">Пока пусто.</span></li>';
+  }
+
   /* ---------- Навигация и события ---------- */
   function show(view){
     state.view = view; store.set('view', view);
@@ -1119,6 +1213,25 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
       }
     });
 
+    $('#wForm').addEventListener('submit', function(e){
+      e.preventDefault();
+      var v = parseFloat(String($('#wInput').value).replace(',', '.'));
+      if (!isFinite(v) || v < 30 || v > 300) { $('#wInput').focus(); alert('Введи вес в килограммах, например 92,4'); return; }
+      v = Math.round(v * 10) / 10;
+      var d = todayKey();
+      state.weights = state.weights.filter(function(x){ return x.d !== d; });
+      state.weights.push({ d: d, w: v });
+      store.set('weights', state.weights);
+      $('#wInput').blur();
+      renderWeight();
+    });
+    $('#wHist').addEventListener('click', function(e){
+      var b = e.target.closest('button[data-wdel]');
+      if (!b) return;
+      state.weights = state.weights.filter(function(x){ return x.d !== b.dataset.wdel; });
+      store.set('weights', state.weights);
+      renderWeight();
+    });
     document.addEventListener('visibilitychange', function(){
       if (document.visibilityState === 'visible') { ensureDay(); renderDay(); renderProtein(); if (state.view === 'menu') renderMenu(); }
     });

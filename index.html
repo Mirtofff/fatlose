@@ -685,13 +685,13 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     thigh:    { n: 'Куриные бёдра без кожи и костей', u: 'г', c: 0 },
     fish:     { n: 'Хек или минтай (филе)', u: 'г', c: 0 },
     egg:      { n: 'Яйца', u: 'шт', c: 1 },
-    cottage:  { n: 'Творог 5%', u: 'г', c: 1 },
+    cottage:  { n: 'Творог 5%', u: 'г', c: 1, pack: 200 },
     kefir:    { n: 'Кефир 1%', u: 'мл', c: 1 },
     zucchini: { n: 'Кабачок', u: 'г', c: 2 },
     cauli:    { n: 'Цветная капуста', u: 'г', c: 2 },
     cabbage:  { n: 'Белокочанная капуста', u: 'г', c: 2 },
     pepper:   { n: 'Болгарский перец', u: 'г', c: 2, w: 100 },
-    tomato:   { n: 'Помидор', u: 'г', c: 2, w: 100 },
+    tomato:   { n: 'Помидор', u: 'г', c: 2, w: 200 },
     cucumber: { n: 'Огурец', u: 'шт', c: 2 },
     onion:    { n: 'Лук', u: 'г', c: 2, w: 100 },
     carrot:   { n: 'Морковь', u: 'г', c: 2, w: 100 },
@@ -962,10 +962,40 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
       '<span class="n">' + esc(name) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="q">' + esc(qty) + '</span></label>';
   }
 
+  /* Продукты, которые покупаются упаковкой или штукой: остаток дня переходит на завтра (дальше хранить не планируем) */
+  function carryPlan(){
+    var out = [], carry = {};
+    state.week.forEach(function(day){
+      var items = aggregateDay(day), res = {}, next = {};
+      ['cottage', 'tomato'].forEach(function(id){
+        var g = ING[id], unit = g.pack || g.w, need = items[id] ? items[id].total : 0, have = carry[id] || 0;
+        if (!need && !have) return;
+        var buy = Math.ceil(Math.max(0, need - have) / unit - 1e-9);
+        res[id] = { need: need, have: Math.min(have, need), buy: buy, unit: unit };
+        var left = have + buy * unit - need;
+        if (left > 0) next[id] = left;
+      });
+      out.push(res); carry = next;
+    });
+    return out;
+  }
+  function carryQty(id, c){
+    var g = ING[id], lastLeft = c.have + c.buy * c.unit - c.need, t;
+    if (id === 'cottage') {
+      t = c.buy ? (c.buy === 1 ? '1 пачка' : c.buy + ' пачки') + ' по ' + c.unit + ' г' : 'докупать не нужно';
+    } else {
+      t = c.buy ? c.buy + ' шт.' : 'докупать не нужно';
+    }
+    if (c.have) t += ' (со вчера ' + c.have + ' г)';
+    if (lastLeft > 0) t += (c.have ? ', ' : ' (') + 'на завтра останется ' + lastLeft + ' г' + (c.have ? ')' : ')');
+    return t.replace('), на завтра', ', на завтра').replace(/\)\)$/, ')');
+  }
   function dayShopData(){
     var items = aggregateDay(state.week[state.mday]);
+    var plan = carryPlan()[state.mday];
     return Object.keys(items).filter(function(id){ return !ING[id].stock; }).map(function(id){
       var qty = shopQty(id, items[id].total);
+      if (plan[id]) qty = carryQty(id, plan[id]);
       if (id === 'lemon') {
         var tot = 0, ds = [];
         state.week.forEach(function(dy, i){

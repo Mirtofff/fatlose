@@ -160,6 +160,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
 .wchart{margin-top:10px}
 .whist{list-style:none;margin:8px 0 0;padding:0}
 .whist li{display:grid;grid-template-columns:56px 1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.pbtn{display:block;margin:-2px 0 6px 46px;min-height:36px}
 .whist li:last-child{border-bottom:0}
 .whist .d{color:var(--muted);font-variant-numeric:tabular-nums}
 .whist .dl{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
@@ -424,7 +425,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
       }
     }
   };
-  var SYNCED = ['weights', 'day', 'shop', 'week', 'tripStart', 'calc'];
+  var SYNCED = ['weights', 'day', 'shop', 'week', 'tripStart', 'calc', 'pantry'];
 
   function todayKey(){
     var d = new Date();
@@ -665,6 +666,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
   /* ---------- Меню ---------- */
   var MENU_VERSION = '2026-12-08';
   var WEEK_LABEL = 'Неделя с 7 декабря';
+  var WEEK_START = '2026-12-07'; /* понедельник текущего меню */
   var DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
   var DAYS_LONG = ['понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу', 'воскресенье'];
   var DAYS_NAME = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
@@ -818,12 +820,17 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
       return day && SLOTS.every(function(s){ var d = DISHES[day[s.key]]; return d && d.slot === s.pool; });
     });
   }
+  var rolled = null;
   if (store.get('menuv', '') !== MENU_VERSION) {
-    store.set('menuv', MENU_VERSION, true); store.set('week', null, true); store.set('shop', {}, true);
+    if (store.get('weekstart', WEEK_START) !== WEEK_START) rolled = { week: store.get('week', null), start: store.get('weekstart', WEEK_START) };
+    store.set('menuv', MENU_VERSION, true); store.set('weekstart', WEEK_START, true);
+    store.set('week', null, true); store.set('shop', {}, true);
   }
   var savedWeek = store.get('week', null);
   state.week = validWeek(savedWeek) ? savedWeek : cloneWeek(DEFAULT_WEEK);
   state.shop = store.get('shop', {}) || {};
+  state.pantry = store.get('pantry', {}) || {};
+  applyRoll();
   state.mday = (new Date().getDay() + 6) % 7;
   state.msub = 'day';
 
@@ -1041,6 +1048,69 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     });
   }
 
+  /* ---------- Домашние запасы: что куплено, сколько осталось, не теряется при новой неделе ---------- */
+  /* k: сколько единиц ввода в одной базовой единице рецептов (ч.л., ст.л., зубчик, г) */
+  var GPT = { paprika: 2.5, pepper: 2.3, cumin: 2, khmeli: 2.5, turmeric: 3, coriander: 2, oregano: 1, hot: 2.3, salt: 6 };
+  var PAN = {
+    garlic: { k: 0.1, u: 'головок' }, oil: { k: 5, u: 'мл' }, paste: { k: 15, u: 'г' },
+    beans: { k: 1, u: 'г' }, kraut: { k: 1, u: 'г' }, bay: { k: 1, u: 'листьев' }
+  };
+  Object.keys(GPT).forEach(function(id){ PAN[id] = { k: GPT[id], u: 'г' }; });
+
+  function dayIdxOf(dateStr){
+    var a = new Date(dateStr + 'T00:00:00'), b = new Date(WEEK_START + 'T00:00:00');
+    return Math.round((a - b) / 864e5);
+  }
+  function useOf(day, id){
+    var t = 0;
+    SLOTS.forEach(function(sl){
+      var d = DISHES[day[sl.key]]; if (!d) return;
+      d.sp.forEach(function(r){ if (r[0] === id) t += r[1]; });
+      d.ing.forEach(function(r){ if (r[0] === id) t += r[1]; });
+    });
+    return t;
+  }
+  function nowIdx(){ return Math.max(0, Math.min(7, dayIdxOf(todayKey()))); }
+  function panRemaining(id){
+    var rec = state.pantry[id]; if (!rec) return null;
+    var used = 0, i0 = Math.max(0, dayIdxOf(rec.d));
+    for (var i = i0; i < nowIdx(); i++) used += useOf(state.week[i], id);
+    return Math.max(0, rec.q - used);
+  }
+  function panNeedLeft(id){
+    var t = 0;
+    for (var i = nowIdx(); i < 7; i++) t += useOf(state.week[i], id);
+    return t;
+  }
+  /* смена недели: списываем то, что ушло по старому меню, и переносим остаток на начало новой недели */
+  function applyRoll(){
+    if (!rolled) return;
+    var wk = validWeek(rolled.week) ? rolled.week : DEFAULT_WEEK, changed = false;
+    Object.keys(state.pantry).forEach(function(id){
+      var rec = state.pantry[id];
+      if (!rec || rec.d >= WEEK_START) return;
+      var base = new Date(rolled.start + 'T00:00:00'), d0 = Math.max(0, Math.round((new Date(rec.d + 'T00:00:00') - base) / 864e5));
+      var used = 0; for (var i = d0; i < 7; i++) used += useOf(wk[i], id);
+      state.pantry[id] = { q: Math.max(0, rec.q - used), d: WEEK_START }; changed = true;
+    });
+    if (changed) store.set('pantry', state.pantry);
+    rolled = null;
+  }
+  function fmtAsk(n){ return n >= 10 ? String(Math.round(n)) : String(Math.round(n * 10) / 10).replace('.', ','); }
+
+  function panRow(id, name, sub, qty){
+    var P = PAN[id], R = panRemaining(id);
+    var h;
+    if (R === null || !P) h = shopRow('stock:' + id, name, sub, qty);
+    else {
+      var need = panNeedLeft(id), buy = need - R;
+      var q = buy > 1e-9 ? 'купить ~' + fmtAsk(buy * P.k) + ' ' + P.u : 'хватает';
+      h = shopRow('stock:' + id, name, (sub ? sub + ' · ' : '') + 'дома ~' + fmtAsk(R * P.k) + ' ' + P.u + ', до конца недели уйдёт ~' + fmtAsk(need * P.k) + ' ' + P.u, q);
+    }
+    if (P) h += '<button type="button" class="link pbtn" data-pan="' + id + '">' + (R === null ? 'Указать, сколько уже дома' : 'Изменить остаток дома') + '</button>';
+    return h;
+  }
+
   function renderShop(){
     var w = aggregateWeek();
     var daily = dayShopData();
@@ -1056,7 +1126,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     h += '</div>';
 
     h += '<div class="panel shop"><h2>Запасы на неделю</h2><p class="muted" style="margin:0 0 4px">Берёшь один раз. Отметь то, что уже есть дома.</p>';
-    stockData().forEach(function(x){ h += shopRow('stock:' + x.id, x.n, '', x.qty); });
+    stockData().forEach(function(x){ h += panRow(x.id, x.n, '', x.qty); });
     h += '</div>';
 
     h += '<div class="panel shop"><h2>Приправы</h2><p class="muted" style="margin:0 0 4px">Покупаешь один раз. В правой колонке сколько уйдёт за неделю.</p>';
@@ -1065,10 +1135,11 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
       if (!used) return;
       var uses = Object.keys(w.spDish[id]).join(', ');
       var qty = id === 'bay' ? used + ' листьев' : '~' + fmtNum(Math.round(used * 2) / 2) + ' ч.л.';
-      h += shopRow('sp:' + id, s[1], 'купить ' + s[2] + ' · ' + uses, qty);
+      h += panRow(id, s[1], uses + ' · упаковка ' + s[2], qty);
     });
     h += '<p class="muted" style="margin:12px 0 0;font-size:14px">Хмели-сунели и другие смеси: смотри состав, бери без сахара и глутамата. Если найдёшь копчёную паприку, бери вместо обычной для курицы, чили и бёдер. Если нет свежей зелени, 1 ч.л. сушёного укропа заменяет 1 ст.л. свежего.</p>';
-    h += '<p class="muted" style="margin:8px 0 0;font-size:14px">1 ч.л. без горки: молотые специи ~2,3 г, соль ~6 г. Щепотка ≈ ⅛ ч.л.</p>';
+    h += '<p class="muted" style="margin:8px 0 0;font-size:14px">1 ч.л. без горки: молотые специи ~2–3 г, соль ~6 г. Щепотка ≈ ⅛ ч.л.</p>';
+    h += '<p class="muted" style="margin:8px 0 0;font-size:14px">Остатки дома запоминаются и сами уменьшаются по меню. При новой неделе остаток переносится, докупать нужно только недостающее.</p>';
     h += '</div>';
     h += '<div class="panel"><button type="button" class="link" id="clearShop">Сбросить все отметки</button></div>';
     $('#menuShop').innerHTML = h;
@@ -1372,6 +1443,20 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
       var row = e.target.closest('.srow'); if (row) row.classList.toggle('done', e.target.checked);
     });
     $('#menuShop').addEventListener('click', function(e){
+      var pb = e.target.closest && e.target.closest('button[data-pan]');
+      if (pb) {
+        var id = pb.dataset.pan, P = PAN[id], R = panRemaining(id);
+        var v = prompt('Сколько сейчас дома, ' + P.u + '? (на начало сегодняшнего дня, до готовки). Чтобы убрать запись, введи минус.', R === null ? '' : fmtAsk(R * P.k));
+        if (v === null) return;
+        v = String(v).trim();
+        if (v === '-' || v === '−') delete state.pantry[id];
+        else {
+          var n = parseFloat(v.replace(',', '.'));
+          if (!isFinite(n) || n < 0) return;
+          state.pantry[id] = { q: n / P.k, d: todayKey() };
+        }
+        store.set('pantry', state.pantry); renderShop(); return;
+      }
       if (e.target.id === 'clearShop') {
         if (confirm('Сбросить все отметки в списке покупок?')) { state.shop = {}; store.set('shop', state.shop); renderShop(); }
       }

@@ -990,12 +990,38 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     if (lastLeft > 0) t += (c.have ? ', ' : ' (') + 'на завтра останется ' + lastLeft + ' г' + (c.have ? ')' : ')');
     return t.replace('), на завтра', ', на завтра').replace(/\)\)$/, ')');
   }
+  /* Кочаны: куплены в понедельник целиком (7.12: цветная 1146 г, белокочанная 2226 г), остаток идёт на следующие дни, докупаем только при нехватке */
+  var BOUGHT_DAY0 = { cauli: 1146, cabbage: 2226 };
+  function pantryPlan(){
+    var out = state.week.map(function(){ return {}; });
+    ['cauli', 'cabbage'].forEach(function(id){
+      var needs = state.week.map(function(day){ var t = aggregateDay(day)[id]; return t ? t.total : 0; });
+      var stock = 0;
+      needs.forEach(function(need, i){
+        var have = stock, buy = 0;
+        if (i === 0 && BOUGHT_DAY0[id]) { buy = BOUGHT_DAY0[id]; stock += buy; }
+        if (stock < need) {
+          var rest = needs.slice(i).reduce(function(a, b){ return a + b; }, 0);
+          buy += Math.ceil((rest - stock) / 10 - 1e-9) * 10; stock += Math.ceil((rest - stock) / 10 - 1e-9) * 10;
+        }
+        stock -= need;
+        if (need || buy) out[i][id] = { need: need, have: have, buy: buy, left: stock };
+      });
+    });
+    return out;
+  }
+  function pantryQty(c){
+    if (c.buy) return 'купить ' + c.buy + ' г' + (c.have ? ' (дома уже есть ~' + c.have + ' г)' : ' (кочан целиком)') + (c.left ? ', после дня останется ~' + c.left + ' г' : '');
+    return 'докупать не нужно, берём из запаса (после дня останется ~' + c.left + ' г)';
+  }
   function dayShopData(){
     var items = aggregateDay(state.week[state.mday]);
     var plan = carryPlan()[state.mday];
+    var pan = pantryPlan()[state.mday];
     return Object.keys(items).filter(function(id){ return !ING[id].stock; }).map(function(id){
       var qty = shopQty(id, items[id].total);
       if (plan[id]) qty = carryQty(id, plan[id]);
+      if (pan[id]) qty = pantryQty(pan[id]);
       if (id === 'lemon') {
         var tot = 0, ds = [];
         state.week.forEach(function(dy, i){

@@ -861,6 +861,10 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
   state.pantry = store.get('pantry', {}) || {};
   applyRoll();
   /* стартовые запасы по покупкам 7 и 8 декабря (один раз, если запасы ещё не вводились) */
+  if (!store.get('pantryseed2', false)) {
+    [['zucchini', 492], ['carrot', 210], ['egg', 10]].forEach(function(r){ if (!state.pantry[r[0]]) state.pantry[r[0]] = { q: r[1], d: '2026-12-09' }; });
+    store.set('pantry', state.pantry); store.set('pantryseed2', true, true);
+  }
   if (!store.get('pantryseed', false)) {
     if (!Object.keys(state.pantry).length) {
       var seed = { paprika: [16, '2026-12-07'], pepper: [13, '2026-12-07'], cumin: [7.5, '2026-12-07'], turmeric: [10, '2026-12-07'],
@@ -1045,6 +1049,10 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     return Object.keys(items).filter(function(id){ return !ING[id].stock; }).map(function(id){
       var qty = shopQty(id, items[id].total);
       if (pan[id]) qty = pantryQty(pan[id]);
+      if (FRESH.indexOf(id) >= 0 && state.pantry[id] && state.mday >= dayIdxOf(state.pantry[id].d)) {
+        var R = panRemainingAt(id, state.mday), need = items[id].total, hu = ' ' + PAN[id].u;
+        qty = need <= R + 1e-9 ? 'есть дома (~' + fmtAsk(R) + hu + '), докупать не нужно' : 'докупить ' + shopQty(id, need - R) + (R > 0 ? ' (дома ~' + fmtAsk(R) + hu + ')' : '');
+      }
       if (id === 'lemon') {
         var tot = 0, ds = [];
         state.week.forEach(function(dy, i){
@@ -1069,7 +1077,8 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
   var GPT = { paprika: 2.5, pepper: 2.3, cumin: 2, khmeli: 2.5, turmeric: 3, coriander: 2, oregano: 1, hot: 2.3, salt: 6 };
   var PAN = {
     garlic: { k: 0.1, u: 'головок' }, oil: { k: 5, u: 'мл' }, paste: { k: 15, u: 'г' },
-    beans: { k: 1, u: 'г' }, kraut: { k: 1, u: 'г' }, bay: { k: 1, u: 'листьев' }
+    beans: { k: 1, u: 'г' }, kraut: { k: 1, u: 'г' }, bay: { k: 1, u: 'листьев' },
+    zucchini: { k: 1, u: 'г' }, carrot: { k: 1, u: 'г' }, egg: { k: 1, u: 'шт' }
   };
   Object.keys(GPT).forEach(function(id){ PAN[id] = { k: GPT[id], u: 'г' }; });
 
@@ -1087,12 +1096,15 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     return t;
   }
   function nowIdx(){ return Math.max(0, Math.min(7, dayIdxOf(todayKey()))); }
-  function panRemaining(id){
+  function panRemainingAt(id, idx){
     var rec = state.pantry[id]; if (!rec) return null;
     var used = 0, i0 = Math.max(0, dayIdxOf(rec.d));
-    for (var i = i0; i < nowIdx(); i++) used += useOf(state.week[i], id);
+    for (var i = i0; i < idx; i++) used += useOf(state.week[i], id);
     return Math.max(0, rec.q - used);
   }
+  function panRemaining(id){ return panRemainingAt(id, nowIdx()); }
+  /* свежие продукты, которые уже могут быть дома: вычитаем из списка покупок на день */
+  var FRESH = ['zucchini', 'carrot', 'egg'];
   function panNeedLeft(id){
     var t = 0;
     for (var i = nowIdx(); i < 7; i++) t += useOf(state.week[i], id);
@@ -1137,6 +1149,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
       h += '<h3>' + cat + '</h3>';
       rows.forEach(function(x){
         h += shopRow('d' + state.mday + ':' + x.id, x.n, x.uses.length > 1 ? x.uses.join(' + ') : '', x.qty);
+        if (FRESH.indexOf(x.id) >= 0) h += '<button type="button" class="link pbtn" data-pan="' + x.id + '">' + (state.pantry[x.id] ? 'Изменить, сколько дома' : 'Указать, сколько уже дома') + '</button>';
       });
     });
     h += '</div>';

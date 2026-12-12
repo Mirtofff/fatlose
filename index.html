@@ -1126,7 +1126,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     SLOTS.forEach(function(sl){
       var d = DISHES[day[sl.key]]; if (!d) return;
       d.sp.forEach(function(r){ if (r[0] === id) t += r[1]; });
-      d.ing.forEach(function(r){ if (r[0] === id) t += r[1]; });
+      if (id !== 'pepper') d.ing.forEach(function(r){ if (r[0] === id) t += r[1]; }); /* 'pepper': в ING это болгарский перец, в запасах чёрный */
     });
     return t;
   }

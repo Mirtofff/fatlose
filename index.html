@@ -666,7 +666,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
   }
 
   /* ---------- Меню ---------- */
-  var MENU_VERSION = '2026-12-14b';
+  var MENU_VERSION = '2026-12-14c';
   var WEEK_LABEL = 'Неделя с 7 декабря';
   var WEEK_START = '2026-12-14'; /* понедельник текущего меню */
   var DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -919,7 +919,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
   var DAY_NOTES = [
     'Выезд на вахту в четверг 17.12 в 6:00, поэтому домашние дни: понедельник–среда, продукты берём только до среды (и на холодный завтрак в четверг). Дома на утро 14.12: индейка 304 г, бёдра 520 г (1 шт. ~200 г и 2 шт. по ~160 г), грудка 120 г, кабачок 1 шт., лук 1 большая (~224 г), ягоды 300 г, квашеная капуста ~400 г, хек 1 филе, варёных яиц ~5 и сырых 5–7, огурец свежий 1 шт. Нет: моркови, цветной и белокочанной капусты, творога, перца, тунца, свежей фасоли. Лук: дома 1 большая, на понедельник нужно 2 (суп и бёдра), докупи 1. Капусту и овощи считай с кочерыжкой (список покупок учитывает).',
     'Хек: дома 1 филе, на вторник нужно 2: купи пачку (3–6 филе, остальное в морозилку до возвращения). Лук целиком: на вторник 2 луковицы (тушёная курица и хек).',
-    'Для чили нужна новая банка фасоли (старую открытую банку выбросить). Вечером сделай заготовки на холодный завтрак четверга (выезд в 6:00): свари 1 яйцо, купи творог 200 г и огурец 1 шт., зелень. В среду вечером постарайся израсходовать всё свежее: на возвращение (около 30.12) в холодильнике ничего скоропортящегося оставлять не нужно, остальное в морозилку.',
+    'Для чили нужна новая банка фасоли (старую открытую банку выбросить). Вечером сделай заготовки на холодный завтрак четверга (выезд в 6:00): свари 1 яйцо, купи творог 200 г, огурец 1 шт., зелень (эти продукты уже в списке покупок на среду). В среду вечером постарайся израсходовать всё свежее: на возвращение (около 30.12) в холодильнике ничего скоропортящегося оставлять не нужно, остальное в морозилку.',
     'Выезд в 6:00. Завтрак около 5:00: холодная творожная миска (200 г творога, 1 варёное яйцо, огурец, зелень). Еды с собой нет: в дороге только вода и спортпит, обед в столовой на месте (около 13:30, столовая до 14:30). Дальше режим «Командировка» на вкладке «День» (дата выезда 17.12 внесена).',
     'Командировка (день 2). Питание по режиму «Командировка».',
     'Командировка (день 3). Питание по режиму «Командировка».',
@@ -1178,8 +1178,20 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     if (c.buy) return 'купить ' + c.buy + ' г (с кочерыжкой)' + (c.have ? ' (дома уже есть ~' + c.have + ' г)' : ' (кочан целиком)') + (c.left ? ', после дня останется ~' + c.left + ' г' : '');
     return 'докупать не нужно, берём из запаса (после дня останется ~' + c.left + ' г)';
   }
+  /* покупки заранее: день-ключ — когда покупаем, значения — за какие дни берём продукты */
+  var BUY_AHEAD = { 2: [3] };
+  function buyAheadOf(day){ for (var k in BUY_AHEAD) if (BUY_AHEAD[k].indexOf(day) >= 0) return +k; return -1; }
   function dayShopData(){
+    if (buyAheadOf(state.mday) >= 0) return [];
     var items = aggregateDay(state.week[state.mday]);
+    (BUY_AHEAD[state.mday] || []).forEach(function(di){
+      var extra = aggregateDay(state.week[di]);
+      Object.keys(extra).forEach(function(id){
+        var lbl = ' (' + DAYS_LONG[di].toLowerCase() + ')';
+        if (!items[id]) items[id] = { total: 0, uses: [] };
+        items[id] = { total: items[id].total + extra[id].total, uses: items[id].uses.concat(extra[id].uses.map(function(u){ return u + lbl; })) };
+      });
+    });
     var pan = pantryPlan()[state.mday];
     return Object.keys(items).filter(function(id){ return !ING[id].stock; }).map(function(id){
       var qty = shopQty(id, items[id].total);
@@ -1278,6 +1290,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     var w = aggregateWeek();
     var daily = dayShopData();
     var h = '<div class="panel shop"><div class="row"><h2>Купить на ' + DAYS_LONG[state.mday] + '</h2><button type="button" class="link" id="copyShop">Скопировать</button></div>';
+    if (buyAheadOf(state.mday) >= 0) h += '<p class="muted">Продукты на этот день куплены заранее, смотри список на ' + DAYS_LONG[buyAheadOf(state.mday)].toLowerCase() + '.</p>';
     CATS.forEach(function(cat, ci){
       var rows = daily.filter(function(x){ return x.c === ci; });
       if (!rows.length) return;

@@ -1003,6 +1003,11 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     [['breast', 450], ['onion', 160], ['carrot', 160], ['garlic', 22]].forEach(function(r){ state.pantry[r[0]] = { q: r[1], d: '2026-12-14' }; });
     store.set('pantry', state.pantry); store.set('pantryseed12', true, true);
   }
+  if (!store.get('pantryseed13', false)) {
+    /* 14.12 вечером: куплено 3 кабачка по ~340 г (1020 г) к 245 г дома */
+    state.pantry.zucchini = { q: 245 + 1020, d: '2026-12-14' };
+    store.set('pantry', state.pantry); store.set('pantryseed13', true, true);
+  }
   if (!store.get('pantryseed', false)) {
     if (!Object.keys(state.pantry).length) {
       var seed = { paprika: [16, '2026-12-07'], pepper: [13, '2026-12-07'], cumin: [7.5, '2026-12-07'], turmeric: [10, '2026-12-07'],

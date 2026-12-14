@@ -1004,8 +1004,8 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     store.set('pantry', state.pantry); store.set('pantryseed12', true, true);
   }
   if (!store.get('pantryseed13', false)) {
-    /* 14.12 вечером: куплено 3 кабачка по ~340 г (1020 г) к 245 г дома */
-    state.pantry.zucchini = { q: 245 + 1020, d: '2026-12-14' };
+    /* 14.12 вечером: куплено 3 кабачка по ~340 г (1020 г); старый кабачок съеден на завтрак */
+    state.pantry.zucchini = { q: 1020, d: '2026-12-15' }; /* домашний кабачок ушёл на завтрак 14.12, бёдра не готовим */
     store.set('pantry', state.pantry); store.set('pantryseed13', true, true);
   }
   if (!store.get('pantryseed', false)) {

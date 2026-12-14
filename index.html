@@ -998,6 +998,11 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     [['breast', 120], ['thigh', 520], ['turkey', 304], ['mince', 0], ['onion', 80], ['zucchini', 245], ['carrot', 0], ['berries', 300], ['egg', 10], ['beans', 0], ['kraut', 400], ['paste', 4], ['garlic', 12]].forEach(function(r){ state.pantry[r[0]] = { q: r[1], d: '2026-12-14' }; });
     store.set('pantry', state.pantry); store.set('pantryseed11', true, true);
   }
+  if (!store.get('pantryseed12', false)) {
+    /* 14.12 утром: куплено куриное филе 330 г, 1 лук, 1 перец, чеснок ~1 головка; 2 моркови нашлись дома */
+    [['breast', 450], ['onion', 160], ['carrot', 160], ['garlic', 22]].forEach(function(r){ state.pantry[r[0]] = { q: r[1], d: '2026-12-14' }; });
+    store.set('pantry', state.pantry); store.set('pantryseed12', true, true);
+  }
   if (!store.get('pantryseed', false)) {
     if (!Object.keys(state.pantry).length) {
       var seed = { paprika: [16, '2026-12-07'], pepper: [13, '2026-12-07'], cumin: [7.5, '2026-12-07'], turmeric: [10, '2026-12-07'],

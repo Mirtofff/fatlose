@@ -1008,6 +1008,11 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     state.pantry.zucchini = { q: 1020, d: '2026-12-15' }; /* домашний кабачок ушёл на завтрак 14.12, бёдра не готовим */
     store.set('pantry', state.pantry); store.set('pantryseed13', true, true);
   }
+  if (!store.get('pantryseed14', false)) {
+    /* остатки на утро 15.12 с учётом того, что ужин 14.12 был холодным (бёдра не готовили, 2 яйца и 100 г квашеной капусты) */
+    [['breast', 250], ['thigh', 520], ['turkey', 204], ['onion', 80], ['carrot', 80], ['egg', 4], ['kraut', 175], ['garlic', 19]].forEach(function(r){ state.pantry[r[0]] = { q: r[1], d: '2026-12-15' }; });
+    store.set('pantry', state.pantry); store.set('pantryseed14', true, true);
+  }
   if (!store.get('pantryseed', false)) {
     if (!Object.keys(state.pantry).length) {
       var seed = { paprika: [16, '2026-12-07'], pepper: [13, '2026-12-07'], cumin: [7.5, '2026-12-07'], turmeric: [10, '2026-12-07'],

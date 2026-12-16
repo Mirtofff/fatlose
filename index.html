@@ -666,7 +666,7 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
   }
 
   /* ---------- Меню ---------- */
-  var MENU_VERSION = '2026-12-16c';
+  var MENU_VERSION = '2026-12-16d';
   var WEEK_LABEL = 'Неделя с 7 декабря';
   var WEEK_START = '2026-12-14'; /* понедельник текущего меню */
   var DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -761,6 +761,9 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
       steps: ['1 небольшой кабачок (~220 г) натри на крупной тёрке и отожми. 100 г сырой индейки нарежь кубиками 1 см.',
               'Обжарь индейку на горячей сковороде с 1 ч.л. масла 5 минут, добавь кабачок, ½ ч.л. паприки, ¼ ч.л. чёрного перца и 1 зубчик чеснока (выдави), жарь 3 минуты.',
               'Взбей 2 яйца с щепоткой соли, залей, накрой крышкой, слабый огонь, 4–5 минут. Сверху 1 ст.л. зелени.'] },
+    skipS: { slot: 's', name: 'Перекус перенесён на четверг (в автобус)', short: 'перенесён', p: 0, k: 0, min: 0, manual: true,
+      ing: [], sp: [],
+      steps: ['Этот перекус не едим сегодня: сладкий творог берём с собой и едим в четверг в 9:00 в автобусе.'] },
     doneB: { slot: 'b', name: 'Завтрак: болтунья с тунцом (уже съеден)', short: 'съеден', p: 44, k: 290, min: 0, manual: true,
       ing: [], sp: [],
       steps: ['Уже съеден, продуктов в покупках не требует.'] },
@@ -923,8 +926,8 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
   var DEFAULT_WEEK = [
     { b: 'omeletZ', s1: 'sn1',      l: 'chSoup',  s2: 'sn2', d: 'thigh' },
     { b: 'bake',    s1: 'sn1',      l: 'stew',    s2: 'sn2', d: 'hakeZ' },
-    { b: 'doneB', s1: 'doneS',      l: 'cheatL',  s2: 'sn1berry', d: 'turkeyC' },
-    { b: 'bowlC',   s1: 'tripS',    l: 'tripL',   s2: 'tripS', d: 'tripD' },
+    { b: 'doneB', s1: 'doneS',      l: 'cheatL',  s2: 'skipS', d: 'turkeyC' },
+    { b: 'bowlC',   s1: 'sn1berry',    l: 'tripL',   s2: 'tripS', d: 'tripD' },
     { b: 'tripB',   s1: 'tripS',    l: 'tripL',   s2: 'tripS', d: 'tripD' },
     { b: 'tripB',   s1: 'tripS',    l: 'tripL',   s2: 'tripS', d: 'tripD' },
     { b: 'tripB',   s1: 'tripS',    l: 'tripL',   s2: 'tripS', d: 'tripD' }

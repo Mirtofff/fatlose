@@ -1018,6 +1018,11 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     [['onion', 160], ['kraut', 675]].forEach(function(r){ state.pantry[r[0]] = { q: r[1], d: '2026-12-15' }; });
     store.set('pantry', state.pantry); store.set('pantryseed15', true, true);
   }
+  if (!store.get('pantryseed16', false)) {
+    /* остатки на утро 17.12: ср 16.12 завтрак болтунья без помидора, перекус 1 яйца+капуста, обед шаурма, перекус 2 сладкий творог (100 г ягод), ужин индейка с цв. капустой */
+    [['breast', 50], ['thigh', 520], ['turkey', 4], ['onion', 0], ['carrot', 80], ['egg', 0], ['kraut', 425], ['garlic', 13], ['berries', 200], ['zucchini', 340]].forEach(function(r){ state.pantry[r[0]] = { q: r[1], d: '2026-12-17' }; });
+    store.set('pantry', state.pantry); store.set('pantryseed16', true, true);
+  }
   if (!store.get('pantryseed', false)) {
     if (!Object.keys(state.pantry).length) {
       var seed = { paprika: [16, '2026-12-07'], pepper: [13, '2026-12-07'], cumin: [7.5, '2026-12-07'], turmeric: [10, '2026-12-07'],

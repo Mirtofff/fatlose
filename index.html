@@ -893,9 +893,9 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     tripS: { slot: 's', name: 'Командировка: перекус не нужен', short: 'командировка', p: 0, k: 0, min: 0, manual: true,
       ing: [], sp: [],
       steps: ['В командировке питаемся по режиму «Командировка» на вкладке «День» (столовая и спортпит). Домашних покупок на этот день нет.'] },
-    cheatL: { slot: 'l', name: 'Читмил: шаурма', short: 'читмил', p: 0, k: 0, min: 0, manual: true,
+    cheatL: { slot: 'l', name: 'Читмил: бургер Pulled pork (ориентировочно)', short: 'читмил', p: 25, k: 550, min: 0, manual: true,
       ing: [], sp: [],
-      steps: ['Свободный приём пищи вне плана: шаурма и сладкое до 500 ккал. Продуктов из списка покупок не требует.'] },
+      steps: ['Свободный приём пищи вне плана: бургер с рваной свининой (оценка ~550 ккал и ~25 г белка) и сладкое. Продуктов из списка покупок не требует.'] },
     sn1: { slot: 's', name: 'Творог 200 г с огурцом и зеленью', short: 'перекус', p: 34, k: 240, min: 3,
       ing: [['cottage', 200], ['cucumber', 1], ['greens', 1]],
       sp: [['pepper', 0.125], ['salt', 0.125]],
@@ -1041,6 +1041,11 @@ select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10p
     /* ягоды: 200 г на утро 16.12 (100 г ушло во вторник), в среду уйдёт ещё 100 г */
     state.pantry.berries = { q: 200, d: '2026-12-16' };
     store.set('pantry', state.pantry); store.set('pantryseed17', true, true);
+  }
+  if (!store.get('pantryseed18', false)) {
+    /* 16.12 куплено индейки 278 г: на ужин 200, остаётся 82 г вместе со старыми 4 г; цветная капуста 526 г, лук не куплен */
+    state.pantry.turkey = { q: 82, d: '2026-12-17' };
+    store.set('pantry', state.pantry); store.set('pantryseed18', true, true);
   }
   if (!store.get('pantryseed', false)) {
     if (!Object.keys(state.pantry).length) {
